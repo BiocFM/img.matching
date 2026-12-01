@@ -54,7 +54,7 @@ register_images <- function(moving, fixed,
     }
     if(!device=="cpu")
       stop("The RoMa matcher can only be used with 'cpu' device!")
-    res_sp <- registerimages_cpp(
+    res_roma <- registerimages_cpp(
       image1 = imgm,
       image2 = imgf,
       parameters = list(detection  = "RoMa",
