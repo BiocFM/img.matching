@@ -25,6 +25,8 @@ setMethod("as_img_matrix", "character", function(x, channel = 1, ...) {
   if (!file.exists(x)) stop("File not found: ", x, call. = FALSE)
   ext <- tolower(x)
   if (grepl("\\.tiff?$", ext)) {
+    if(!requireNamespace("ijtiff"))
+      stop("Please install ijtiff package to read tif images!")
     # OME-TIFF: one page per channel
     arr <- ijtiff::read_tif(x, frames = channel, msg = FALSE)
     arr[, , 1, 1]
