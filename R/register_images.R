@@ -8,6 +8,8 @@
 #' @param max_keypoints the number of keypoints for SIFT
 #' @param device device
 #'
+#' @importFrom hfhub hub_download
+#'
 #' @return An `img_registration` object.
 #'
 #' @export
@@ -36,7 +38,7 @@ register_images <- function(moving, fixed,
   } else if(detector == "superpoint"){
     if(is.null(model_path)){
       message("Using default SuperPoint model from 'biocfm/img.matching' at HuggingFace!")
-      model_path <- hfhub::hub_download("biocfm/img.matching", "superpoint_scripted.pt")
+      model_path <- hub_download("biocfm/img.matching", "superpoint_scripted.pt")
     }
     res_sp <- registerimages_cpp(
       image1 = imgm,
@@ -48,7 +50,7 @@ register_images <- function(moving, fixed,
   } else if(detector == "roma"){
     if(is.null(model_path)){
       message("Using default RoMa model from 'biocfm/img.matching' at HuggingFace!")
-      model_path <- hfhub::hub_download("biocfm/img.matching", "roma_outdoor_traced_cpu.pt")
+      model_path <- hub_download("biocfm/img.matching", "roma_outdoor_traced_cpu.pt")
     }
     if(!device=="cpu")
       stop("The RoMa matcher can only be used with 'cpu' device!")
