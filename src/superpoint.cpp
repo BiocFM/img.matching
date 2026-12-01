@@ -46,22 +46,55 @@ void del_ivalue_vec(void* x)   { lantern_jit_vector_IValue_delete(x); }
 void del_tuple_helper(void* x) { lantern_NamedTupleHelper_delete(x); }
 
 // ---------------------------------------------------------------------------
+// Device
+// ---------------------------------------------------------------------------
+
+// "cpu", "cuda", "cuda:1" or "mps" -> Lantern device (caller deletes it).
+void* make_device(const std::string& spec) {
+  const size_t colon = spec.find(':');
+  const std::string type = spec.substr(0, colon);
+  if (type != "cpu" && type != "cuda" && type != "mps") {
+    throw std::runtime_error("Unknown device '" + spec + "': use cpu, cuda, cuda:N or mps.");
+  }
+  if (colon == std::string::npos) return lantern_Device(type.c_str(), 0, false);
+
+  int64_t index = 0;
+  try {
+    index = std::stoll(spec.substr(colon + 1));
+  } catch (const std::exception&) {
+    throw std::runtime_error("Bad device index in '" + spec + "'.");
+  }
+  return lantern_Device(type.c_str(), index, true);
+}
+
+// ---------------------------------------------------------------------------
 // Cached model (loaded once per path, reused across calls)
 // ---------------------------------------------------------------------------
 
 void* g_module = nullptr;
 std::string g_model_path;
+std::string g_device;
 
-void* get_module(const std::string& model_path) {
-  if (g_module != nullptr && g_model_path == model_path) return g_module;
+void* get_module(const std::string& model_path, const std::string& device) {
+  if (g_module != nullptr && g_model_path == model_path && g_device == device) return g_module;
+
+  LPtr dev(make_device(device), del_device);  // a bad device string leaves the cache as it is
 
   if (g_module != nullptr) {
     lantern_JITModule_delete(g_module);
     g_module = nullptr;
   }
-  g_module = lantern_jit_load(model_path.c_str());
-  lantern_ScriptModule_train(g_module, false);  // eval mode
+  void* module = lantern_jit_load(model_path.c_str());
+  try {
+    lantern_ScriptModule_to(module, dev.get(), false);  // weights and buffers to the device
+    lantern_ScriptModule_train(module, false);          // eval mode
+  } catch (...) {
+    lantern_JITModule_delete(module);  // e.g. device not available: cache nothing
+    throw;
+  }
+  g_module = module;
   g_model_path = model_path;
+  g_device = device;
   return g_module;
 }
 
@@ -71,7 +104,7 @@ void* get_module(const std::string& model_path) {
 
 // Host-side copy of one output tensor (float64, CPU, contiguous).
 struct HostTensor {
-  std::vector<int64_t> shape;  
+  std::vector<int64_t> shape;
   std::vector<double> data;
 };
 
@@ -101,7 +134,7 @@ HostTensor to_host(void* tensor) {
   return out;
 }
 
-// First tensor inside an IValue: a Tensor itself, or element 0 of 
+// First tensor inside an IValue: a Tensor itself, or element 0 of
 // the per-sample lists the scripted model returns.
 void* first_tensor(void* ivalue) {
   switch (lantern_IValue_type(ivalue)) {
@@ -145,7 +178,7 @@ struct RawOutputs {
   HostTensor keypoints, scores, descriptors;
 };
 
-// Reads the three outputs from either a dict, a list/tuple or 
+// Reads the three outputs from either a dict, a list/tuple or
 // a length-1 list / per sample wrapper
 RawOutputs parse_outputs(void* ivalue) {
   const int type = lantern_IValue_type(ivalue);
@@ -161,7 +194,7 @@ RawOutputs parse_outputs(void* ivalue) {
       if (lantern_IValue_type(key.get()) != IValueStringType) continue;
       LPtr key_str(lantern_IValue_String(key.get()), del_string);
       char* raw = lantern_string_get(key_str.get());
-      const std::string name(raw, lantern_string_size(key_str.get()));  
+      const std::string name(raw, lantern_string_size(key_str.get()));
       lantern_const_char_delete(raw);                                    // free Lantern's buffer
 
       void** slot = nullptr;
@@ -181,9 +214,9 @@ RawOutputs parse_outputs(void* ivalue) {
     return RawOutputs{to_host(kp), to_host(sc), to_host(de)};
   }
 
-  
+
   std::vector<void*> elems;
-  std::vector<LPtr*> owners;  
+  std::vector<LPtr*> owners;
   auto cleanup = [&]() { for (LPtr* o : owners) delete o; };
 
   try {
@@ -252,7 +285,7 @@ cv::Mat to_superpoint_input(const cv::Mat& image) {
   const int w = (f.cols / stride) * stride;
   if (h == 0 || w == 0) throw std::runtime_error("Image is smaller than 8x8 pixels.");
   f = f(cv::Rect(0, 0, w, h));
-  
+
   //set min to 0, max to 1
   double mn = 0.0, mx = 0.0;
   cv::minMaxLoc(f, &mn, &mx);
@@ -315,10 +348,13 @@ class NoGradGuard {
 // nms_radius and remove_borders are defined in superpoint.pt when it is
 // scripted; they cannot be changed from here. max_pixels, detection_threshold
 // and max_num_keypoints are applied below
-void detectSuperPoint(const cv::Mat& image, const std::string& model_path,
+void detectSuperPoint(const cv::Mat& image,
+                      const std::string& model_path,
                       const SuperPointParameters& params,
-                      std::vector<cv::KeyPoint>& keypoints, cv::Mat& descriptors) {
-  check_lantern_loaded();  
+                      std::vector<cv::KeyPoint>& keypoints,
+                      cv::Mat& descriptors,
+                      const std::string& device) {
+  check_lantern_loaded();
   keypoints.clear();
   descriptors.release();
 
@@ -331,7 +367,7 @@ void detectSuperPoint(const cv::Mat& image, const std::string& model_path,
   }
 
   cv::Mat input = to_superpoint_input(image);  // must outlive the tensor below
-  void* module = get_module(model_path);
+  void* module = get_module(model_path, device);
 
   NoGradGuard no_grad;
 
@@ -340,8 +376,13 @@ void detectSuperPoint(const cv::Mat& image, const std::string& model_path,
   LPtr opts0(lantern_TensorOptions(), del_options);
   LPtr f32(lantern_Dtype_float32(), del_dtype);
   LPtr opts(lantern_TensorOptions_dtype(opts0.get(), f32.get()), del_options);
-  LPtr tensor(lantern_from_blob(input.ptr<float>(), sizes, 4, nullptr, 0, opts.get()),
+  LPtr host_tensor(lantern_from_blob(input.ptr<float>(), sizes, 4, nullptr, 0, opts.get()),
               del_tensor);
+
+  // ... and move it to the model's device (on the CPU this is the same buffer, no copy).
+  LPtr dev(make_device(device), del_device);
+  LPtr dev_opts(lantern_TensorOptions_device(opts.get(), dev.get()), del_options);
+  LPtr tensor(lantern_Tensor_to(host_tensor.get(), dev_opts.get()), del_tensor);
 
   LPtr out_stack(call_forward(module, tensor.get()), del_stack);
   if (lantern_Stack_size(out_stack.get()) < 1) {
