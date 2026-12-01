@@ -4,10 +4,10 @@
 #' Lowe's ratio test, and estimates a transform mapping `moving` onto `fixed`.
 #'
 #' @param moving,fixed (image1 and image 2).
-#' @param detector Keypoint detector: `"sift"` or `"superpoint"`.
-#' @param max_keypoints
+#' @param detector Keypoint detector: `"sift"`, `"superpoint"` or "roma"``
+#' @param max_keypoints the number of keypoints for SIFT
 #' @param device device
-#' ...
+#'
 #' @return An `img_registration` object.
 #'
 #' @export
@@ -35,7 +35,7 @@ register_images <- function(moving, fixed,
     show_result("SIFT", res_sift)
   } else if(detector == "superpoint"){
     if(is.null(model_path)){
-      message("Model is not defined, installing from 'biocfm/img.matching' at HuggingFace!")
+      message("Using default SuperPoint model from 'biocfm/img.matching' at HuggingFace!")
       model_path <- hfhub::hub_download("biocfm/img.matching", "superpoint_scripted.pt")
     }
     res_sp <- registerimages_cpp(
@@ -47,7 +47,7 @@ register_images <- function(moving, fixed,
     show_result("SuperPoint", res_sp)
   } else if(detector == "roma"){
     if(is.null(model_path)){
-      message("Model is not defined, installing from 'biocfm/img.matching' at HuggingFace!")
+      message("Using default RoMa model from 'biocfm/img.matching' at HuggingFace!")
       model_path <- hfhub::hub_download("biocfm/img.matching", "roma_outdoor_traced_cpu.pt")
     }
     if(!device=="cpu")
