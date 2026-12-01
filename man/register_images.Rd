@@ -7,8 +7,8 @@
 register_images(
   moving,
   fixed,
-  detector = c("sift", "superpoint"),
-  model_path = "C:/rPackage/img.matching/inst/models/superpoint.pt",
+  detector = c("sift", "superpoint", "roma"),
+  model_path = NULL,
   max_keypoints = 20000,
   device = "cpu"
 )
@@ -16,10 +16,11 @@ register_images(
 \arguments{
 \item{moving, fixed}{(image1 and image 2).}
 
-\item{detector}{Keypoint detector: \code{"sift"} or \code{"superpoint"}.}
+\item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
 
-\item{device}{device
-...}
+\item{max_keypoints}{the number of keypoints for SIFT}
+
+\item{device}{device}
 }
 \value{
 An \code{img_registration} object.

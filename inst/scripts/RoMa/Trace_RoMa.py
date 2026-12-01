@@ -1,8 +1,18 @@
+# /// script
+# requires-python = "==3.13.0"
+# dependencies = [
+#   "torch", 
+#   "romatch==0.1.2",
+#   "numpy",
+#   "pillow",
+# ]
+# ///
+
 """
 loading + resizing + normalizing the images, and sample() have to be redone in C++. (not traced)
 
 Usage:
-    python trace_roma.py imgA.png imgB.png [valA.png valB.png]
+    uv run trace_roma.py imgA.png imgB.png [valA.png valB.png]
 The first pair is used for tracing, every pair for checking the result
 against roma_model.match(). 
 """
@@ -22,7 +32,6 @@ DEVICE = "cpu"
 OUT_PATH = Path("roma_outdoor_traced_cpu.pt")
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-
 
 def preprocess(pil_img, size_hw):
     """Same as match(): bicubic resize (PIL), scale to [0, 1], ImageNet normalization -> (1, 3, H, W)."""
@@ -80,7 +89,6 @@ class RoMaTraceable(nn.Module):
         if self.attenuate_cert:
             certainty = certainty - low_res_certainty
         certainty = certainty.sigmoid()
-
        
         outside = (flow.abs() > 1).any(dim=-1)                 # (b, h, w)
         certainty = certainty * (~outside)[:, None].to(certainty.dtype)
@@ -101,12 +109,10 @@ class RoMaTraceable(nn.Module):
             warp = torch.cat((coords[None].expand(flow.shape), flow), dim=-1)
         return warp, certainty[:, 0]
 
-
 def compare(name, a, b):
     diff = (a - b).abs().max().item()
     print(f"   {name:<10} max abs diff: {diff:.2e}")
     return diff
-
 
 def main():
     paths = sys.argv[1:]
@@ -124,7 +130,6 @@ def main():
         """The four network inputs, in forward()'s order: A and B at coarse, then at upsample size."""
         return (preprocess(pil_A, model.coarse_hw).to(DEVICE), preprocess(pil_B, model.coarse_hw).to(DEVICE),
                 preprocess(pil_A, model.up_hw).to(DEVICE), preprocess(pil_B, model.up_hw).to(DEVICE))
-
    
     t0 = time.perf_counter()
     with torch.no_grad():

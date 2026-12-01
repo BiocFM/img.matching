@@ -28,3 +28,13 @@ reg <- register_images(fixed = img,
                        model_path = model_path,
                        device = "cpu")
 ```
+
+Using other devices. 
+
+```r
+reg <- register_images(fixed = img, 
+                       moving = img,
+                       detector = "superpoint",
+                       model_path = model_path,
+                       device = "mps")
+```
