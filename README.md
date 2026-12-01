@@ -1,6 +1,6 @@
 # img.matching
 
-A deep learning power image registration tool
+A deep learning powered image registration tool
 
 ## Usage
 
