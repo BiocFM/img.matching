@@ -14,9 +14,6 @@ library(EBImage)
 img <- EBImage::readImage(
   system.file("extdata", "nuclei.tif", package = "img.matching") 
 )
-
-# model
-model_path <- system.file("models", "superpoint.pt", package = "img.matching") 
 ```
 
 # SuperPoint
@@ -25,7 +22,6 @@ model_path <- system.file("models", "superpoint.pt", package = "img.matching")
 reg <- register_images(fixed = img, 
                        moving = img,
                        detector = "superpoint",
-                       model_path = model_path,
                        device = "cpu")
 ```
 
@@ -35,6 +31,5 @@ Using other devices.
 reg <- register_images(fixed = img, 
                        moving = img,
                        detector = "superpoint",
-                       model_path = model_path,
                        device = "mps")
 ```
