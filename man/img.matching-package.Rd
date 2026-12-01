@@ -8,8 +8,21 @@
 \description{
 What the package does (one paragraph).
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/dominik-sagebiel/img.matching}
+  \item Report bugs at \url{https://github.com/dominik-sagebiel/img.matching/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: First Last \email{first.last@example.com}
+
+Authors:
+\itemize{
+  \item First Last \email{first.last@example.com}
+}
 
 }
 \keyword{internal}
