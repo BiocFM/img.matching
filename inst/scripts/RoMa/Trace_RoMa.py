@@ -89,7 +89,6 @@ class RoMaTraceable(nn.Module):
         if self.attenuate_cert:
             certainty = certainty - low_res_certainty
         certainty = certainty.sigmoid()
-
        
         outside = (flow.abs() > 1).any(dim=-1)                 # (b, h, w)
         certainty = certainty * (~outside)[:, None].to(certainty.dtype)
@@ -110,12 +109,10 @@ class RoMaTraceable(nn.Module):
             warp = torch.cat((coords[None].expand(flow.shape), flow), dim=-1)
         return warp, certainty[:, 0]
 
-
 def compare(name, a, b):
     diff = (a - b).abs().max().item()
     print(f"   {name:<10} max abs diff: {diff:.2e}")
     return diff
-
 
 def main():
     paths = sys.argv[1:]
@@ -133,7 +130,6 @@ def main():
         """The four network inputs, in forward()'s order: A and B at coarse, then at upsample size."""
         return (preprocess(pil_A, model.coarse_hw).to(DEVICE), preprocess(pil_B, model.coarse_hw).to(DEVICE),
                 preprocess(pil_A, model.up_hw).to(DEVICE), preprocess(pil_B, model.up_hw).to(DEVICE))
-
    
     t0 = time.perf_counter()
     with torch.no_grad():
