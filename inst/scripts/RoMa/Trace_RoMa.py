@@ -1,8 +1,18 @@
+# /// script
+# requires-python = "==3.13.0"
+# dependencies = [
+#   "torch", 
+#   "romatch==0.1.2",
+#   "numpy",
+#   "pillow",
+# ]
+# ///
+
 """
 loading + resizing + normalizing the images, and sample() have to be redone in C++. (not traced)
 
 Usage:
-    python trace_roma.py imgA.png imgB.png [valA.png valB.png]
+    uv run trace_roma.py imgA.png imgB.png [valA.png valB.png]
 The first pair is used for tracing, every pair for checking the result
 against roma_model.match(). 
 """
@@ -22,7 +32,6 @@ DEVICE = "cpu"
 OUT_PATH = Path("roma_outdoor_traced_cpu.pt")
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-
 
 def preprocess(pil_img, size_hw):
     """Same as match(): bicubic resize (PIL), scale to [0, 1], ImageNet normalization -> (1, 3, H, W)."""
