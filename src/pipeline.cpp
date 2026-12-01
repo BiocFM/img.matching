@@ -159,7 +159,7 @@ static cv::Mat estimateAffineOnInliers(const std::vector<cv::KeyPoint>& kp1,
         pts2.push_back(kp2[matches[i].trainIdx].pt);
     }
     if (pts1.size() < 3) return cv::Mat();
-    return cv::estimateAffine2D(pts1, pts2);   
+    return cv::estimateAffine2D(pts1, pts2);
 }
 
 // ---------------------------------------------------------------------------
@@ -217,8 +217,8 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
             Rcpp::stop("parameters$model_path (path to superpoint.pt) is required for SuperPoint.");
         }
         const std::string model_path = Rcpp::as<std::string>(parameters["model_path"]);
-        detectSuperPoint(img1, model_path, sp_params, kp1, desc1);
-        detectSuperPoint(img2, model_path, sp_params, kp2, desc2);
+        detectSuperPoint(img1, model_path, sp_params, kp1, desc1, Rcpp::as<std::string>(parameters["device"]));
+        detectSuperPoint(img2, model_path, sp_params, kp2, desc2, Rcpp::as<std::string>(parameters["device"]));
     } else if (detection == "RoMa") {
         if (!parameters.containsElementNamed("model_path")) {
             Rcpp::stop("parameters$model_path (path to the traced RoMa .pt) is required for RoMa.");
