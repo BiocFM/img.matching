@@ -109,13 +109,24 @@ struct HostTensor {
 };
 
 HostTensor to_host(void* tensor) {
-  LPtr opts0(lantern_TensorOptions(), del_options);
-  LPtr dtype(lantern_Dtype_float64(), del_dtype);
-  LPtr opts1(lantern_TensorOptions_dtype(opts0.get(), dtype.get()), del_options);
-  LPtr cpu(lantern_Device("cpu", 0, false), del_device);
-  LPtr opts(lantern_TensorOptions_device(opts1.get(), cpu.get()), del_options);
+  // LPtr opts0(lantern_TensorOptions(), del_options);
+  // LPtr dtype(lantern_Dtype_float64(), del_dtype);
+  // LPtr opts1(lantern_TensorOptions_dtype(opts0.get(), dtype.get()), del_options);
+  // LPtr cpu(lantern_Device("cpu", 0, false), del_device);
+  // LPtr opts(lantern_TensorOptions_device(opts1.get(), cpu.get()), del_options);
+  //
+  // LPtr converted(lantern_Tensor_to(tensor, opts.get()), del_tensor);
 
-  LPtr converted(lantern_Tensor_to(tensor, opts.get()), del_tensor);
+  // 1. to the CPU, still float32 (MPS can't hold float64)
+  LPtr opts0(lantern_TensorOptions(), del_options);
+  LPtr cpu(lantern_Device("cpu", 0, false), del_device);
+  LPtr cpu_opts(lantern_TensorOptions_device(opts0.get(), cpu.get()), del_options);
+  LPtr on_cpu(lantern_Tensor_to(tensor, cpu_opts.get()), del_tensor);
+
+  // 2. then to float64, on the CPU
+  LPtr dtype(lantern_Dtype_float64(), del_dtype);
+  LPtr f64_opts(lantern_TensorOptions_dtype(opts0.get(), dtype.get()), del_options);
+  LPtr converted(lantern_Tensor_to(on_cpu.get(), f64_opts.get()), del_tensor);
   LPtr contig(lantern_Tensor_contiguous(converted.get()), del_tensor);
 
   HostTensor out;
