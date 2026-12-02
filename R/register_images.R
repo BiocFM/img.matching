@@ -31,22 +31,22 @@ register_images <- function(moving, fixed,
 
 
   if (detector == "sift"){
-    res_sift <- registerimages_cpp(image1 = imgm,
+    res <- registerimages_cpp(image1 = imgm,
                                    image2 = imgf,
                                    parameters = list(detection = "SIFT"))
-    show_result("SIFT", res_sift)
+    show_result("SIFT", res)
   } else if(detector == "superpoint"){
     if(is.null(model_path)){
       message("Using default SuperPoint model from 'biocfm/img.matching' at HuggingFace!")
       model_path <- hub_download("biocfm/img.matching", "superpoint_scripted.pt")
     }
-    res_sp <- registerimages_cpp(
+    res <- registerimages_cpp(
       image1 = imgm,
       image2 = imgf,
       parameters = list(detection  = "SuperPoint",
                         model_path = model_path,
                         device = device))
-    show_result("SuperPoint", res_sp)
+    show_result("SuperPoint", res)
   } else if(detector == "roma"){
     if(is.null(model_path)){
       message("Using default RoMa model from 'biocfm/img.matching' at HuggingFace!")
@@ -54,14 +54,15 @@ register_images <- function(moving, fixed,
     }
     if(!device=="cpu")
       stop("The RoMa matcher can only be used with 'cpu' device!")
-    res_roma <- registerimages_cpp(
+    res <- registerimages_cpp(
       image1 = imgm,
       image2 = imgf,
       parameters = list(detection  = "RoMa",
                         model_path = model_path,
                         device = device))
-    show_result("RoMa", res_sp)
+    show_result("RoMa", res)
   } else{
     stop("Detector is invalid. Choose either superpoint or sift")
   }
+  invisible(res)
 }
