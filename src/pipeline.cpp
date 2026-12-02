@@ -119,54 +119,63 @@ static std::vector<cv::DMatch> filterMatchesRatio(
     return good;
 }
 
-// RANSAC homography (image1 -> image2) as outlier filter, empty Mat if it fails
-cv::Mat estimateHomographyRANSAC(const std::vector<cv::KeyPoint>& kp1,
+// RANSAC homography (image1 -> image2) as outlier filter, empty Mat if it fails.
+// Always sizes inlier_flags to matches.size(), even on failure.
+static cv::Mat estimateHomographyRANSAC(const std::vector<cv::KeyPoint>& kp1,
                                         const std::vector<cv::KeyPoint>& kp2,
                                         const std::vector<cv::DMatch>& matches,
                                         const SIFTParameters& params,
                                         std::vector<bool>& inlier_flags)
 {
-    inlier_flags.assign(matches.size(), false);
-    if (matches.size() < 4) return cv::Mat();
+  inlier_flags.assign(matches.size(), false);
+  if (matches.size() < 4) return cv::Mat();
 
-    std::vector<cv::Point2f> pts1, pts2;
-    pts1.reserve(matches.size());
-    pts2.reserve(matches.size());
-    for (const auto& m : matches) {
-        pts1.push_back(kp1[m.queryIdx].pt);
-        pts2.push_back(kp2[m.trainIdx].pt);
-    }
+  std::vector<cv::Point2f> pts1, pts2;
+  pts1.reserve(matches.size());
+  pts2.reserve(matches.size());
+  for (const auto& m : matches) {
+    pts1.push_back(kp1[m.queryIdx].pt);
+    pts2.push_back(kp2[m.trainIdx].pt);
+  }
 
-    std::vector<uchar> mask;
-    cv::Mat H = cv::findHomography(pts1, pts2, cv::RANSAC, params.ransac_pixel_threshold,
-                                   mask, params.ransac_maxIters, params.ransac_confidence);
+  std::vector<uchar> mask;
+  cv::Mat H = cv::findHomography(pts1, pts2, cv::RANSAC, params.ransac_pixel_threshold,
+                                 mask, params.ransac_maxIters, params.ransac_confidence);
 
-    if (H.empty() || mask.size() != matches.size()) return cv::Mat();
-    for (size_t i = 0; i < matches.size(); ++i) inlier_flags[i] = mask[i] != 0;
-    return H;
+  if (H.empty() || mask.size() != matches.size()) return cv::Mat();
+  for (size_t i = 0; i < matches.size(); ++i) inlier_flags[i] = mask[i] != 0;
+  return H;
 }
 
-// Affine transform (2x3, image1 -> image2) fitted on the RANSAC inliers.
-cv::Mat estimateAffineOnInliers(const std::vector<cv::KeyPoint>& kp1,
-                                       const std::vector<cv::KeyPoint>& kp2,
-                                       const std::vector<cv::DMatch>& matches,
-                                       const SIFTParameters& params,
-                                       const std::vector<bool>& inlier_flags)
+// RANSAC affine transform (2x3, image1 -> image2) on all matches, empty Mat if
+// it fails. Independent of the homography; uses its own RANSAC inlier mask.
+// Always sizes inlier_flags to matches.size(), even on failure.
+static cv::Mat estimateAffineRANSAC(const std::vector<cv::KeyPoint>& kp1,
+                                    const std::vector<cv::KeyPoint>& kp2,
+                                    const std::vector<cv::DMatch>& matches,
+                                    const SIFTParameters& params,
+                                    std::vector<bool>& inlier_flags)
 {
-    std::vector<cv::Point2f> pts1, pts2;
-    for (size_t i = 0; i < matches.size(); ++i) {
-        if (!inlier_flags[i]) continue;
-        pts1.push_back(kp1[matches[i].queryIdx].pt);
-        pts2.push_back(kp2[matches[i].trainIdx].pt);
-    }
-    if (pts1.size() < 3) return cv::Mat();
-    return cv::estimateAffine2D(pts1,
-                                pts2,
-                                cv::noArray(),
-                                cv::RANSAC,
-                                params.ransac_pixel_threshold,
-                                params.ransac_maxIters,
-                                params.ransac_confidence);
+  inlier_flags.assign(matches.size(), false);
+  if (matches.size() < 3) return cv::Mat();
+
+  std::vector<cv::Point2f> pts1, pts2;
+  pts1.reserve(matches.size());
+  pts2.reserve(matches.size());
+  for (const auto& m : matches) {
+    pts1.push_back(kp1[m.queryIdx].pt);
+    pts2.push_back(kp2[m.trainIdx].pt);
+  }
+
+  std::vector<uchar> mask;
+  cv::Mat A = cv::estimateAffine2D(pts1, pts2, mask, cv::RANSAC,
+                                   params.ransac_pixel_threshold,
+                                   params.ransac_maxIters,
+                                   params.ransac_confidence);
+
+  if (A.empty() || mask.size() != matches.size()) return cv::Mat();
+  for (size_t i = 0; i < matches.size(); ++i) inlier_flags[i] = mask[i] != 0;
+  return A;
 }
 
 // ---------------------------------------------------------------------------
@@ -187,7 +196,12 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
     const float lowe_ratio      = static_cast<float>(getNumber(parameters, "ratio", 0.8));
 
     if (matching != "FLANN") {
-        Rcpp::stop("matching = '" + matching + "' is not supported (only 'FLANN').");
+      Rcpp::stop("matching = '" + matching + "' is not supported (only 'FLANN').");
+    }
+
+    if (transformation != "affine" && transformation != "homography") {
+      Rcpp::stop("transformation = '" + transformation +
+        "' is not supported ('affine' or 'homography').");
     }
 
     SIFTParameters sift_params;
@@ -251,15 +265,15 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
         good = filterMatchesRatio(knn, lowe_ratio);
     }
 
-    // --- RANSAC + affine/homography -----------------------------------------
+    // --- RANSAC: affine OR homography, each on all matches -------------------
+    // Both functions size inlier_flags to good.size(), so the results loop
+    // below can index it safely. 'transformation' was validated above.
     std::vector<bool> inlier_flags;
     cv::Mat H;
-    if(transformation == "affine"){
-      H = estimateAffineOnInliers(kp1, kp2, good, ransac_params, inlier_flags);
-    } else if(transformation == "homography"){
-      H = estimateHomographyRANSAC(kp1, kp2, good, ransac_params, inlier_flags);
+    if (transformation == "affine") {
+      H = estimateAffineRANSAC(kp1, kp2, good, ransac_params, inlier_flags);
     } else {
-      Rcpp::stop("transforamtion = '" + transformation + "' is not supported ('affine' or 'homography').");
+      H = estimateHomographyRANSAC(kp1, kp2, good, ransac_params, inlier_flags);
     }
 
     // --- results for R -----------------------------------------------------
@@ -291,7 +305,7 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
         Rcpp::Named("runtime_sec")  = runtime);
 
     return Rcpp::List::create(
-        Rcpp::Named("transformation") = H.empty() ? Rcpp::RObject(R_NilValue) : Rcpp::RObject(matToRmat(H)),
+        Rcpp::Named("transformation") = Rcpp::RObject(matToRmat(H)),
         Rcpp::Named("keypoints1") = keypointsToDf(kp1),
         Rcpp::Named("keypoints2") = keypointsToDf(kp2),
         Rcpp::Named("matches")    = matches_df,

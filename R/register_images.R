@@ -22,6 +22,8 @@ register_images <- function(moving, fixed,
                             model_path = NULL,
                             device = "cpu"){
 
+  detector <- match.arg(detector)
+  transformation <- match.arg(transformation)
   imgm <- as_img_matrix(moving)
   imgf <- as_img_matrix(fixed)
 
@@ -29,13 +31,14 @@ register_images <- function(moving, fixed,
     cat("\n=====", name, "=====\n")
     print(unlist(res$stats))
     cat("\naffine (image1 -> image2, 0-based pixels):\n")
-    print(res$affine)
+    print(res$transformation)
   }
 
   if (detector == "sift"){
     res <- registerimages_cpp(image1 = imgm,
                                    image2 = imgf,
-                                   parameters = list(detection = "SIFT"))
+                                   parameters = list(detection = "SIFT",
+                                                     transformation = transformation))
     show_result("SIFT", res)
   } else if(detector == "superpoint"){
     if(is.null(model_path)){
