@@ -30,15 +30,16 @@ register_images <- function(moving, fixed,
   show_result <- function(name, res) {
     cat("\n=====", name, "=====\n")
     print(unlist(res$stats))
-    cat("\naffine (image1 -> image2, 0-based pixels):\n")
+    cat("\n ===== Transformation =====\n")
+    cat("Transformation:\n")
     print(res$transformation)
   }
 
   if (detector == "sift"){
     res <- registerimages_cpp(image1 = imgm,
-                                   image2 = imgf,
-                                   parameters = list(detection = "SIFT",
-                                                     transformation = transformation))
+                              image2 = imgf,
+                              parameters = list(detection = "SIFT",
+                                                transformation = transformation))
     show_result("SIFT", res)
   } else if(detector == "superpoint"){
     if(is.null(model_path)){

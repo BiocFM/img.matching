@@ -31,16 +31,27 @@ img <- EBImage::readImage(
 # SuperPoint
 
 ```{r register}
-reg <- register_images(fixed = img, 
+ref_img <- EBImage::rotate(img, angle = 45)
+reg <- register_images(fixed = ref_img, 
                        moving = img,
-                       detector = "superpoint",
+                       detector = "sift",
                        device = "cpu")
+```
+
+Aligning images with `EBImage`.
+
+```{r align}
+img_reg <- affine(x = img,
+                   m = t(reg$transformation),
+                   output.dim = dim(ref_img)[1:2], 
+                   filter = "bilinear")
+plot(img_reg)
 ```
 
 Using other devices. 
 
 ```{r register}
-reg <- register_images(fixed = img, 
+reg <- register_images(fixed = ref_img, 
                        moving = img,
                        detector = "superpoint",
                        device = "mps")
@@ -49,7 +60,7 @@ reg <- register_images(fixed = img,
 # RoMa
 
 ```{r register}
-reg <- register_images(fixed = img, 
+reg <- register_images(fixed = ref_img, 
                        moving = img,
                        detector = "roma",
                        device = "cpu")
