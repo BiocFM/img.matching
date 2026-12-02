@@ -1,0 +1,59 @@
+---
+format:
+  gfm:
+    default-image-extension: ""
+---
+
+<!-- README.md is generated from README.qmd. Please edit that file -->
+
+```{r}
+#| include: false
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-",
+  out.width = "100%"
+)
+```
+
+# img.matching
+
+A deep learning powered image registration tool
+
+## Usage
+
+```{r library}
+library(img.matching)
+library(EBImage)
+```
+
+```{r read}
+# image
+img <- EBImage::readImage(
+  system.file("extdata", "nuclei.tif", package = "img.matching") 
+)
+ 
+# rotated image as reference
+ref_img <- EBImage::rotate(img, angle = 45)
+```
+
+```{r visualize}
+layout(matrix(1:2, nrow = 1))
+plot(img)
+plot(ref_img)
+```
+
+```{r register}
+reg <- register_images(fixed = ref_img, 
+                       moving = img,
+                       detector = "superpoint",
+                       device = "mps")
+```
+
+```{r align}
+img_reg <- affine(x = img,
+                   m = t(reg$transformation),
+                   output.dim = dim(ref_img)[1:2], 
+                   filter = "bilinear")
+plot(img_reg)
+```
