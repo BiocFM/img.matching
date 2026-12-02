@@ -120,7 +120,7 @@ static std::vector<cv::DMatch> filterMatchesRatio(
 }
 
 // RANSAC homography (image1 -> image2) as outlier filter, empty Mat if it fails
-static cv::Mat estimateHomographyRANSAC(const std::vector<cv::KeyPoint>& kp1,
+cv::Mat estimateHomographyRANSAC(const std::vector<cv::KeyPoint>& kp1,
                                         const std::vector<cv::KeyPoint>& kp2,
                                         const std::vector<cv::DMatch>& matches,
                                         const SIFTParameters& params,
@@ -147,9 +147,10 @@ static cv::Mat estimateHomographyRANSAC(const std::vector<cv::KeyPoint>& kp1,
 }
 
 // Affine transform (2x3, image1 -> image2) fitted on the RANSAC inliers.
-static cv::Mat estimateAffineOnInliers(const std::vector<cv::KeyPoint>& kp1,
+cv::Mat estimateAffineOnInliers(const std::vector<cv::KeyPoint>& kp1,
                                        const std::vector<cv::KeyPoint>& kp2,
                                        const std::vector<cv::DMatch>& matches,
+                                       const SIFTParameters& params,
                                        const std::vector<bool>& inlier_flags)
 {
     std::vector<cv::Point2f> pts1, pts2;
@@ -159,7 +160,13 @@ static cv::Mat estimateAffineOnInliers(const std::vector<cv::KeyPoint>& kp1,
         pts2.push_back(kp2[matches[i].trainIdx].pt);
     }
     if (pts1.size() < 3) return cv::Mat();
-    return cv::estimateAffine2D(pts1, pts2);
+    return cv::estimateAffine2D(pts1,
+                                pts2,
+                                cv::noArray(),
+                                cv::RANSAC,
+                                params.ransac_pixel_threshold,
+                                params.ransac_maxIters,
+                                params.ransac_confidence);
 }
 
 // ---------------------------------------------------------------------------
@@ -176,6 +183,7 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
     // --- parameters -------------------------------------------------------
     const std::string detection = getString(parameters, "detection", "SIFT");
     const std::string matching  = getString(parameters, "matching", "FLANN");
+    const std::string transformation = getString(parameters, "transformation", "affine");
     const float lowe_ratio      = static_cast<float>(getNumber(parameters, "ratio", 0.8));
 
     if (matching != "FLANN") {
@@ -243,11 +251,16 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
         good = filterMatchesRatio(knn, lowe_ratio);
     }
 
-    // --- RANSAC + affine ----------------------------------------------------
+    // --- RANSAC + affine/homography -----------------------------------------
     std::vector<bool> inlier_flags;
-    const cv::Mat H = estimateHomographyRANSAC(kp1, kp2, good, ransac_params, inlier_flags);
-    const cv::Mat A = H.empty() ? cv::Mat()
-                                : estimateAffineOnInliers(kp1, kp2, good, inlier_flags);
+    cv::Mat H;
+    if(transformation == "affine"){
+      H = estimateAffineOnInliers(kp1, kp2, good, ransac_params, inlier_flags);
+    } else if(transformation == "homography"){
+      H = estimateHomographyRANSAC(kp1, kp2, good, ransac_params, inlier_flags);
+    } else {
+      Rcpp::stop("transforamtion = '" + transformation + "' is not supported ('affine' or 'homography').");
+    }
 
     // --- results for R -----------------------------------------------------
     const R_xlen_t n_good = static_cast<R_xlen_t>(good.size());
@@ -278,8 +291,7 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
         Rcpp::Named("runtime_sec")  = runtime);
 
     return Rcpp::List::create(
-        Rcpp::Named("homography") = H.empty() ? Rcpp::RObject(R_NilValue) : Rcpp::RObject(matToRmat(H)),
-        Rcpp::Named("affine")     = A.empty() ? Rcpp::RObject(R_NilValue) : Rcpp::RObject(matToRmat(A)),
+        Rcpp::Named("transformation") = H.empty() ? Rcpp::RObject(R_NilValue) : Rcpp::RObject(matToRmat(H)),
         Rcpp::Named("keypoints1") = keypointsToDf(kp1),
         Rcpp::Named("keypoints2") = keypointsToDf(kp2),
         Rcpp::Named("matches")    = matches_df,

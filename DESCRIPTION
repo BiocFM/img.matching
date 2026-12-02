@@ -26,7 +26,7 @@ Suggests:
 URL: https://github.com/dominik-sagebiel/img.matching
 BugReports: https://github.com/dominik-sagebiel/img.matching/issues
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Collate: 
     'AllGenerics.R'
     'RcppExports.R'

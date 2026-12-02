@@ -5,7 +5,9 @@
 #'
 #' @param moving,fixed (image1 and image 2).
 #' @param detector Keypoint detector: `"sift"`, `"superpoint"` or "roma"``
+#' @param transformation Keypoint detector: `"sift"`, `"superpoint"` or "roma"``
 #' @param max_keypoints the number of keypoints for SIFT
+#' @param model_path the path to the scripted model, if not provided, the default model will be used.
 #' @param device device
 #'
 #' @importFrom hfhub hub_download
@@ -15,8 +17,9 @@
 #' @export
 register_images <- function(moving, fixed,
                             detector = c("sift", "superpoint", "roma"),
-                            model_path = NULL,
+                            transformation = c("affine", "homography"),
                             max_keypoints = 20000,
+                            model_path = NULL,
                             device = "cpu"){
 
   imgm <- as_img_matrix(moving)
@@ -28,7 +31,6 @@ register_images <- function(moving, fixed,
     cat("\naffine (image1 -> image2, 0-based pixels):\n")
     print(res$affine)
   }
-
 
   if (detector == "sift"){
     res <- registerimages_cpp(image1 = imgm,

@@ -8,8 +8,9 @@ register_images(
   moving,
   fixed,
   detector = c("sift", "superpoint", "roma"),
-  model_path = NULL,
+  transformation = c("affine", "homography"),
   max_keypoints = 20000,
+  model_path = NULL,
   device = "cpu"
 )
 }
@@ -18,7 +19,11 @@ register_images(
 
 \item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
 
+\item{transformation}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
+
 \item{max_keypoints}{the number of keypoints for SIFT}
+
+\item{model_path}{the path to the scripted model, if not provided, the default model will be used.}
 
 \item{device}{device}
 }
