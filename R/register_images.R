@@ -22,6 +22,9 @@ register_images <- function(moving, fixed,
                             model_path = NULL,
                             device = "cpu"){
 
+  # check lantern
+  ensure_lantern()
+
   detector <- match.arg(detector)
   transformation <- match.arg(transformation)
   imgm <- as_img_matrix(moving)
