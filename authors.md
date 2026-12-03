@@ -4,7 +4,8 @@
 
 - **Dominik Sagebiel**. Author, maintainer.
 
-- **Artür Manukyan**. . [](https://orcid.org/0000-0002-0441-9517)
+- **Artür Manukyan**. Contributor.
+  [](https://orcid.org/0000-0002-0441-9517)
 
 ## Citation
 
