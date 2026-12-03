@@ -3,3 +3,6 @@
 ^dev$
 ^LICENSE\.md$
 src/Makevars$
+configure.log
+.github/
+README.qmd
