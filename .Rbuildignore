@@ -5,3 +5,7 @@
 ^docs$
 ^pkgdown$
 ^\.github$
+^LICENSE\.md$
+src/Makevars$
+configure.log
+README.qmd

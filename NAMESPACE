@@ -4,5 +4,10 @@ export(register_images)
 importFrom(EBImage,imageData)
 importFrom(Rcpp,sourceCpp)
 importFrom(hfhub,hub_download)
+importFrom(methods,
+  setGeneric,
+  setMethod,
+  setOldClass
+)
 importFrom(torch,torch_is_installed)
 useDynLib(img.matching, .registration = TRUE)

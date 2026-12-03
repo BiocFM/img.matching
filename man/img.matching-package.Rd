@@ -6,22 +6,23 @@
 \alias{img.matching-package}
 \title{img.matching: What the Package Does (One Line, Title Case)}
 \description{
-What the package does (one paragraph).
+A deep learning powered image registration tool.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/dominik-sagebiel/img.matching}
-  \item Report bugs at \url{https://github.com/dominik-sagebiel/img.matching/issues}
+  \item \url{https://github.com/BiocFM/img.matching}
+  \item Report bugs at \url{https://github.com/BiocFM/img.matching/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: First Last \email{first.last@example.com}
+\strong{Maintainer}: Dominik Sagebiel \email{domin.sage@gmail.com}
 
 Authors:
 \itemize{
-  \item First Last \email{first.last@example.com}
+  \item Dominik Sagebiel \email{domin.sage@gmail.com}
+  \item Artür Manukyan \email{artur-man@hotmail.com} (\href{https://orcid.org/0000-0002-0441-9517}{ORCID})
 }
 
 }

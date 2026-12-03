@@ -35,6 +35,9 @@ register_images <- function(moving, fixed,
     print(res$transformation)
   }
 
+  # check lantern
+  ensure_lantern()
+
   if (detector == "sift"){
     res <- registerimages_cpp(image1 = imgm,
                               image2 = imgf,
