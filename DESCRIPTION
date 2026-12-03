@@ -1,13 +1,21 @@
 Package: img.matching
 Title: What the Package Does (One Line, Title Case)
 Version: 0.1.0
-Authors@R: 
-    person("Domii", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+Authors@R: c(
+    person("Dominik", "Sagebiel",
+           role = c("aut", "cre"),
+           email = "domin.sage@gmail.com"),
+    person("Artür", "Manukyan",
+           role = "aut",
+           email = "artur-man@hotmail.com",
+           comment = c(ORCID = "0000-0002-0441-9517"))
+    )
+Author: Dominik Sagebiel, Artür Manukyan
+Description: A deep learning powered image registration tool.
+License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
 LinkingTo: 
     Rcpp,
     torch
@@ -22,9 +30,10 @@ Suggests:
     png,
     ijtiff,
     knitr,
-    rmarkdown
-URL: https://github.com/dominik-sagebiel/img.matching
-BugReports: https://github.com/dominik-sagebiel/img.matching/issues
+    rmarkdown,
+    testthat (>= 3.0.0)
+URL: https://github.com/BiocFM/img.matching
+BugReports: https://github.com/BiocFM/img.matching/issues
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.2
 Collate: 
