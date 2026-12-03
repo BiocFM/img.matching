@@ -23,7 +23,7 @@ Suggests:
     ijtiff,
     knitr,
     rmarkdown
-URL: https://github.com/dominik-sagebiel/img.matching
+URL: https://github.com/dominik-sagebiel/img.matching, https://biocfm.github.io/img.matching/
 BugReports: https://github.com/dominik-sagebiel/img.matching/issues
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.2

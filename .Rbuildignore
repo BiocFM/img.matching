@@ -1,3 +1,7 @@
 ^img\.matching\.Rproj$
 ^\.Rproj\.user$
 ^dev$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^\.github$
