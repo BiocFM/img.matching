@@ -21,8 +21,11 @@ for (detector in names(detectors)) {
     cfg <- detectors[[detector]]
 
     test_that(paste(detector, "recovers a known 45 degree rotation"), {
+
+      # Skip if torch is not supported for a build
       skip_if_torch_unsupported()
-      if (!is.null(cfg$model_file)) skip_if_no_hf_model(cfg$model_file)
+
+      # if (!is.null(cfg$model_file)) skip_if_no_hf_model(cfg$model_file)
 
       reg <- register_images(moving = img, fixed = ref, detector = detector,
                              device = "cpu")

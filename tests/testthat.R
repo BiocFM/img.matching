@@ -2,8 +2,7 @@ library(testthat)
 
 # Skip non-Darwin aarch64 builds in R-universe tests
 torch_supported <- !(R.version$arch == "aarch64" && Sys.info()[["sysname"]] != "Darwin")
-if (identical(Sys.getenv("CI"), "true") &&
-    torch_supported &&
+if (torch_supported &&
     nzchar(system.file(package = "torch"))) {
   system2(
     file.path(R.home("bin"), "Rscript"),
