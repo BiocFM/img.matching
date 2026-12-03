@@ -50,7 +50,7 @@ plot(img_reg)
 
 Using other devices. 
 
-```{r register}
+```{r mps}
 reg <- register_images(fixed = ref_img, 
                        moving = img,
                        detector = "superpoint",
@@ -59,7 +59,7 @@ reg <- register_images(fixed = ref_img,
 
 # RoMa
 
-```{r register}
+```{r roma}
 reg <- register_images(fixed = ref_img, 
                        moving = img,
                        detector = "roma",
