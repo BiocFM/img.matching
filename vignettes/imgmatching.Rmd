@@ -56,7 +56,7 @@ plot(img_reg)
 
 Using other devices. 
 
-```{r mps}
+```{r mps, eval=FALSE}
 reg <- register_images(fixed = ref_img, 
                        moving = img,
                        detector = "superpoint",
