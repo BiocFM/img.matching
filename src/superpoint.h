@@ -9,7 +9,6 @@ struct SuperPointParameters
     int nms_radius            = 4;
     float detection_threshold = 0.005f;
     int remove_borders        = 4;
-    int max_pixels            = 30000000;
 };
 
 struct SIFTParameters
