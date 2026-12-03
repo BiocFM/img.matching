@@ -21,11 +21,11 @@ library(img.matching)
 library(EBImage)
 ```
 
-````{r setup, include = FALSE}
+```{r torch, include = FALSE}
 torch_ok <- requireNamespace("torch", quietly = TRUE) &&
   torch::torch_is_installed()
 knitr::opts_chunk$set(eval = torch_ok)
-````
+```
 
 ```{r data}
 # image
