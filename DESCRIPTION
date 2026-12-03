@@ -6,7 +6,7 @@ Authors@R: c(
            role = c("aut", "cre"),
            email = "domin.sage@gmail.com"),
     person("Artür", "Manukyan",
-           role = "cnt",
+           role = "ctb",
            email = "artur-man@hotmail.com",
            comment = c(ORCID = "0000-0002-0441-9517"))
     )
