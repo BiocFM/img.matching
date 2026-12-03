@@ -3,7 +3,6 @@ import torch.nn as nn
 from collections import OrderedDict
 from typing import Dict, List, Optional, Tuple
 
-
 def sample_descriptors(keypoints: torch.Tensor, descriptors: torch.Tensor, s: int = 8) -> torch.Tensor:
     b, c, h, w = descriptors.shape
     keypoints = (keypoints + 0.5) / (torch.tensor([w, h], device=keypoints.device, dtype=keypoints.dtype) * s)
@@ -13,7 +12,6 @@ def sample_descriptors(keypoints: torch.Tensor, descriptors: torch.Tensor, s: in
     )
     descriptors = torch.nn.functional.normalize(descriptors.reshape(b, c, -1), p=2.0, dim=1)
     return descriptors
-
 
 def batched_nms(scores: torch.Tensor, nms_radius: int) -> torch.Tensor:
     assert nms_radius >= 0
@@ -37,7 +35,6 @@ def batched_nms(scores: torch.Tensor, nms_radius: int) -> torch.Tensor:
         max_mask = max_mask | (new_max_mask & (~supp_mask))
     return torch.where(max_mask, scores, zeros)
 
-
 def select_top_k_keypoints(
     keypoints: torch.Tensor, scores: torch.Tensor, k: int
 ) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -46,7 +43,6 @@ def select_top_k_keypoints(
     scores, indices = torch.topk(scores, k, dim=0, sorted=True)
     return keypoints[indices], scores
 
-
 class VGGBlock(nn.Sequential):
     def __init__(self, c_in, c_out, kernel_size, relu=True):
         padding = (kernel_size - 1) // 2
@@ -54,7 +50,6 @@ class VGGBlock(nn.Sequential):
         activation = nn.ReLU(inplace=True) if relu else nn.Identity()
         bn = nn.BatchNorm2d(c_out, eps=0.001)
         super().__init__(OrderedDict([("conv", conv), ("activation", activation), ("bn", bn)]))
-
 
 class SuperPoint(nn.Module):
     def __init__(self,
@@ -121,7 +116,6 @@ class SuperPoint(nn.Module):
             scores[:, :, :pad] = -1
             scores[:, -pad:] = -1
             scores[:, :, -pad:] = -1
-
         
         keypoints_list = torch.jit.annotate(List[torch.Tensor], [])
         scores_list = torch.jit.annotate(List[torch.Tensor], [])
