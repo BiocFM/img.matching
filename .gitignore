@@ -6,4 +6,5 @@
 .quarto
 inst/doc
 configure.log
+docs
 src/Makevars
