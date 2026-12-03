@@ -18,6 +18,9 @@
 
 namespace {
 
+// Images whose longer side is larger than this are shrunk to it (divisible by 8)
+const int kInputSize = 1024;
+
 class LPtr {
  public:
   LPtr(void* p, void (*del)(void*)) : p_(p), del_(del) {}
@@ -277,8 +280,12 @@ RawOutputs parse_outputs(void* ivalue) {
 // ---------------------------------------------------------------------------
 
 // Grayscale, float32, min-max scaled to [0, 1].
-// Works for 8-bit, 16-bit and float input. No resizing here: preprocessing
-cv::Mat to_superpoint_input(const cv::Mat& image) {
+// Works for 8-bit, 16-bit and float input.
+// If the longer side is larger than size, the image is shrunk so that it is size
+// (aspect ratio kept). It is never enlarged. Then the bottom/right is cut to a
+// multiple of 8.
+// scale_x / scale_y: original pixels per network pixel, to map keypoints back.
+cv::Mat to_superpoint_input(const cv::Mat& image, int size, double& scale_x, double& scale_y) {
   if (image.empty()) throw std::runtime_error("Input image is empty.");
 
   cv::Mat gray;
@@ -289,6 +296,21 @@ cv::Mat to_superpoint_input(const cv::Mat& image) {
 
   cv::Mat f;
   gray.convertTo(f, CV_32F);
+
+  scale_x = scale_y = 1.0;
+  const int longest = std::max(f.rows, f.cols);
+  if (longest > size) {
+    //shrink so the longer side is size, keeping the aspect ratio.
+    //INTER_AREA for shrinking (antialiased like PIL)
+    const double s = static_cast<double>(size) / longest;
+    const int h = std::max(1, cvRound(f.rows * s));
+    const int w = std::max(1, cvRound(f.cols * s));
+    scale_x = static_cast<double>(f.cols) / w;
+    scale_y = static_cast<double>(f.rows) / h;
+    cv::Mat resized;
+    cv::resize(f, resized, cv::Size(w, h), 0, 0, cv::INTER_AREA);
+    f = resized;
+  }
 
   //make divisible by stride, cut pixels from bottom/right to not alter the coordinates
   const int stride = 8;
@@ -370,14 +392,9 @@ void detectSuperPoint(const cv::Mat& image,
   descriptors.release();
 
   const double n_pixels = static_cast<double>(image.rows) * image.cols;
-  if (n_pixels > params.max_pixels) {
-    throw std::runtime_error(
-        "Image has " + std::to_string(static_cast<long long>(n_pixels)) +
-        " pixels; SuperPoint max_pixels is " + std::to_string(params.max_pixels) +
-        ". Downscale it first.");
-  }
 
-  cv::Mat input = to_superpoint_input(image);  // must outlive the tensor below
+  double scale_x = 1.0, scale_y = 1.0;
+  cv::Mat input = to_superpoint_input(image, kInputSize, scale_x, scale_y);  // must outlive the tensor below
   void* module = get_module(model_path, device);
 
   NoGradGuard no_grad;
@@ -448,8 +465,10 @@ void detectSuperPoint(const cv::Mat& image,
   for (int r_out = 0; r_out < m; ++r_out) {
     const int i = order[r_out];
     cv::KeyPoint k;
-    k.pt = cv::Point2f(static_cast<float>(kp.data[2 * i]),
-                       static_cast<float>(kp.data[2 * i + 1]));
+    // resized -> original pixels; +0.5 / -0.5 keeps pixel centres at i (as in roma.cpp).
+    // Not resized: the scale is 1 and this is the identity.
+    k.pt = cv::Point2f(static_cast<float>((kp.data[2 * i] + 0.5) * scale_x - 0.5),
+                       static_cast<float>((kp.data[2 * i + 1] + 0.5) * scale_y - 0.5));
     k.response = static_cast<float>(raw.scores.data[i]);
     k.size = 8.0f;  // nominal (SuperPoint's 8x8 cell); not used for matching
     keypoints.push_back(k);

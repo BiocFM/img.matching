@@ -210,7 +210,6 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
     SuperPointParameters sp_params;
     sp_params.max_num_keypoints   = static_cast<int>(getNumber(parameters, "max_keypoints", sp_params.max_num_keypoints));
     sp_params.detection_threshold = static_cast<float>(getNumber(parameters, "detection_threshold", sp_params.detection_threshold));
-    sp_params.max_pixels          = static_cast<int>(getNumber(parameters, "max_pixels", sp_params.max_pixels));
 
     RomaParameters roma_params;
     roma_params.num_matches         = static_cast<int>(getNumber(parameters, "num_matches", roma_params.num_matches));

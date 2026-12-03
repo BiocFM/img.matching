@@ -42,7 +42,6 @@ def preprocess(pil_img, size_hw):
     std = torch.tensor(IMAGENET_STD)[:, None, None]
     return ((x - mean) / std)[None]
 
-
 class RoMaTraceable(nn.Module):
     """Tensor part of RegressionMatcher.match(), with a fixed set of four inputs."""
 
