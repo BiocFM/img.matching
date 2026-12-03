@@ -19,7 +19,7 @@
 namespace {
 
 // Images whose longer side is larger than this are shrunk to it (divisible by 8)
-const int kInputSize = 3072;
+const int kInputSize = 1024;
 
 class LPtr {
  public:
