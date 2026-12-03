@@ -1,5 +1,5 @@
 Package: img.matching
-Title: What the Package Does (One Line, Title Case)
+Title: A deep learning powered image registration tool.
 Version: 0.1.0
 Authors@R: c(
     person("Dominik", "Sagebiel",
@@ -11,7 +11,13 @@ Authors@R: c(
            comment = c(ORCID = "0000-0002-0441-9517"))
     )
 Author: Dominik Sagebiel, Artür Manukyan
-Description: A deep learning powered image registration tool.
+Description:  Registers pairs of images by estimating the geometric
+    transformation that aligns them. Correspondences can be found with
+    classical keypoint matching based on SIFT (Lowe, 2004)
+    implemented through 'OpenCV', with learned keypoints and descriptors
+    from 'SuperPoint' (DeTone et al., 2018), or with the dense deep learning
+    matcher 'RoMa' (Edstedt et al., 2024). The deep learning methods run on 
+    'LibTorch' via the 'torch' package.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
