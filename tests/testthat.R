@@ -1,7 +1,10 @@
 library(testthat)
 
-# On CI (e.g. R-universe), download LibTorch before torch is loaded in this session
-if (nzchar(system.file(package = "torch"))) {
+# Skip non-Darwin aarch64 builds in R-universe tests
+torch_supported <- !(R.version$arch == "aarch64" && Sys.info()[["sysname"]] != "Darwin")
+if (identical(Sys.getenv("CI"), "true") &&
+    torch_supported &&
+    nzchar(system.file(package = "torch"))) {
   system2(
     file.path(R.home("bin"), "Rscript"),
     c("-e", shQuote("if (!torch::torch_is_installed()) torch::install_torch()"))
