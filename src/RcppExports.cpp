@@ -21,13 +21,13 @@ BEGIN_RCPP
 END_RCPP
 }
 // registerimages_cpp
-Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1, Rcpp::NumericMatrix image2, Rcpp::List parameters);
+Rcpp::List registerimages_cpp(Rcpp::NumericVector image1, Rcpp::NumericVector image2, Rcpp::List parameters);
 RcppExport SEXP _img_matching_registerimages_cpp(SEXP image1SEXP, SEXP image2SEXP, SEXP parametersSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type image1(image1SEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type image2(image2SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type image1(image1SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type image2(image2SEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type parameters(parametersSEXP);
     rcpp_result_gen = Rcpp::wrap(registerimages_cpp(image1, image2, parameters));
     return rcpp_result_gen;
