@@ -9,7 +9,3 @@ registerimages_cpp <- function(image1, image2, parameters) {
     .Call(`_img_matching_registerimages_cpp`, image1, image2, parameters)
 }
 
-warpimage_cpp <- function(image, transformation, nrow, ncol) {
-    .Call(`_img_matching_warpimage_cpp`, image, transformation, nrow, ncol)
-}
-

@@ -49,7 +49,6 @@ Config/roxygen2/version: 8.1.2
 Collate: 
     'AllGenerics.R'
     'RcppExports.R'
-    'apply_registration.R'
     'as_img_matrix.R'
     'fine_alignment.R'
     'img.matching-package.R'

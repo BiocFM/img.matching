@@ -17,6 +17,7 @@
 #' @param max_keypoints the number of keypoints for SIFT
 #' @param model_path the path to the scripted model, if not provided, the default model will be used.
 #' @param device device
+#' @param verbose verbose
 #'
 #' @details
 #' `fine_alignment = "b-spline"` uses the 'SimpleITK' package (>= 2.5.7, which
@@ -41,9 +42,7 @@
 #'   fitted B-spline transform, an Elastix parameter map as a named list of
 #'   character vectors (e.g. `GridSize`, `GridSpacing` and `TransformParameters`,
 #'   the control-point coefficients). It maps the coarse-aligned `moving` image
-#'   onto `fixed`, so it is applied after `transformation`. It is a plain R
-#'   object: keep it with `saveRDS()` and apply it to other images with
-#'   [apply_registration()].
+#'   onto `fixed`, so it is applied after `transformation`.
 #'
 #' @export
 register_images <- function(moving, fixed,
@@ -52,7 +51,8 @@ register_images <- function(moving, fixed,
                             fine_alignment = c("none", "b-spline"),
                             max_keypoints = 20000,
                             model_path = NULL,
-                            device = "cpu"){
+                            device = "cpu",
+                            verbose = FALSE){
 
   detector <- match.arg(detector)
   transformation <- match.arg(transformation)
@@ -111,7 +111,10 @@ register_images <- function(moving, fixed,
 
   if (fine_alignment == "b-spline") {
     message("Running B-spline fine alignment with SimpleITK (Elastix) ...")
-    bspline_transformation <- .bspline_alignment(imgm, imgf, res$transformation)
+    bspline_transformation <- .bspline_alignment(moving = moving,
+                                                 fixed = fixed,
+                                                 transformation = res$transformation,
+                                                 verbose = verbose)
     res$aligned = bspline_transformation$image
     res$bspline_transformation <- bspline_transformation$transformation
   }

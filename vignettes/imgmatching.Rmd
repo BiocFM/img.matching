@@ -29,17 +29,19 @@ knitr::opts_chunk$set(eval = torch_ok)
 
 ```{r data}
 # image
-img <- EBImage::readImage(
+moving <- EBImage::readImage(
   system.file("extdata", "nuclei.tif", package = "img.matching") 
 )
+
+# create fixed image
+fixed <- EBImage::rotate(moving, angle = 45)
 ```
 
 # SuperPoint
 
 ```{r register}
-ref_img <- EBImage::rotate(img, angle = 45)
-reg <- register_images(fixed = ref_img, 
-                       moving = img,
+reg <- register_images(fixed = fixed, 
+                       moving = moving,
                        detector = "sift",
                        device = "cpu")
 ```
@@ -47,9 +49,9 @@ reg <- register_images(fixed = ref_img,
 Aligning images with `EBImage`.
 
 ```{r align}
-img_reg <- affine(x = img,
+img_reg <- affine(x = moving,
                    m = t(reg$transformation),
-                   output.dim = dim(ref_img)[1:2], 
+                   output.dim = dim(fixed)[1:2], 
                    filter = "bilinear")
 plot(img_reg)
 ```
@@ -57,8 +59,8 @@ plot(img_reg)
 Using other devices. 
 
 ```{r mps, eval=FALSE}
-reg <- register_images(fixed = ref_img, 
-                       moving = img,
+reg <- register_images(fixed = fixed, 
+                       moving = moving,
                        detector = "superpoint",
                        device = "mps")
 ```
@@ -66,8 +68,8 @@ reg <- register_images(fixed = ref_img,
 # RoMa
 
 ```{r roma}
-reg <- register_images(fixed = ref_img,
-                       moving = img,
+reg <- register_images(fixed = fixed,
+                       moving = moving,
                        detector = "roma",
                        device = "cpu")
 ```
@@ -94,8 +96,8 @@ The result then has an `aligned_image`: the moving image aligned onto the
 reference image, as a matrix (rows = y, columns = x).
 
 ```{r bspline, eval = sitk_ok}
-reg <- register_images(fixed = ref_img,
-                       moving = img,
+reg <- register_images(fixed = fixed,
+                       moving = moving,
                        detector = "sift",
                        fine_alignment = "b-spline")
 ```
@@ -103,20 +105,14 @@ reg <- register_images(fixed = ref_img,
 Apply affine with `EBImage` and b-spline alignment.
 
 ```{r align_fine}
-img_affine <- affine(x = img,
+img_affine <- affine(x = moving,
                      m = t(reg$transformation),
-                     output.dim = dim(ref_img)[1:2], 
+                     output.dim = dim(fixed)[1:2], 
                      filter = "bilinear")
-img_bspline <- bspline(img_reg, reg$bspline_transformation)
+img_bspline <- bspline(img_reg, reg$bspline_transformation, verbose = TRUE)
 
 # visualize
 layout(matrix(1:2, nrow = 1))
 plot(img_affine)
 plot(img_bspline)
-```
-
-Apply affine and b-spline alignment.
-
-```{r bspline-apply, eval = FALSE}
-other <- apply_registration(other_channel, reg)
 ```

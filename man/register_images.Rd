@@ -12,7 +12,8 @@ register_images(
   fine_alignment = c("none", "b-spline"),
   max_keypoints = 20000,
   model_path = NULL,
-  device = "cpu"
+  device = "cpu",
+  verbose = FALSE
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ package, see Details.}
 \item{model_path}{the path to the scripted model, if not provided, the default model will be used.}
 
 \item{device}{device}
+
+\item{verbose}{verbose}
 }
 \value{
 A list with the \code{transformation} (2 x 3 affine or 3 x 3 homography
@@ -46,9 +49,7 @@ transformation and the B-spline, a numeric matrix with the dimensions of
 fitted B-spline transform, an Elastix parameter map as a named list of
 character vectors (e.g. \code{GridSize}, \code{GridSpacing} and \code{TransformParameters},
 the control-point coefficients). It maps the coarse-aligned \code{moving} image
-onto \code{fixed}, so it is applied after \code{transformation}. It is a plain R
-object: keep it with \code{saveRDS()} and apply it to other images with
-\code{\link[=apply_registration]{apply_registration()}}.
+onto \code{fixed}, so it is applied after \code{transformation}.
 }
 \description{
 Detects keypoints (SIFT or SuperPoint), matches them with FLANN and

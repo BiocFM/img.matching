@@ -34,6 +34,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libopencv-dev
 
+      - name: Install SimpleITK
+        run: |
+          install.packages("SimpleITK.foyer", repos = "https://simpleitk.r-universe.dev", type = "source")
+          SimpleITK.foyer::install_simpleitk()
+
+        shell: Rscript {0}
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::pkgdown, local::.

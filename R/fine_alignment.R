@@ -25,11 +25,11 @@ check_simpleitk <- function() {
 
 # SimpleITK indexes images as (x, y): the transpose of our (rows = y, columns = x) matrices.
 matrix_to_sitk <- function(x) {
-  SimpleITK::Cast(SimpleITK::as.image(t(x)), "sitkFloat32")
+  SimpleITK::Cast(SimpleITK::as.image(x), "sitkFloat32")
 }
 
 sitk_to_matrix <- function(img) {
-  t(SimpleITK::as.array(img))
+  SimpleITK::as.array(img)
 }
 
 # moving, fixed: numeric matrices (rows = y, columns = x), as from as_img_matrix().
@@ -49,11 +49,10 @@ sitk_to_matrix <- function(img) {
   check_simpleitk()
 
   # coarse: warp the moving image onto the grid of the fixed image
-  coarse <- warpimage_cpp(moving, transformation, nrow(fixed), ncol(fixed))
-  # coarse <- affine(x = moving,
-  #                  m = t(transformation),
-  #                  output.dim = dim(fixed)[1:2],
-  #                  filter = "bilinear")
+  coarse <- affine(x = moving,
+                   m = t(transformation),
+                   output.dim = dim(fixed)[1:2],
+                   filter = "bilinear")
 
   # fine: Elastix writes its files to an output directory, so give it a fresh one
   outdir <- tempfile("img_matching_elastix_")
@@ -114,7 +113,7 @@ bspline <- function(image, parameters, verbose = TRUE) {
 
   tfx <- SimpleITK::TransformixImageFilter()
   tfx$SetOutputDirectory(outdir)
-  if(verbose)
+  if(!verbose)
     tfx$LogToConsoleOff()
   tfx$SetMovingImage(matrix_to_sitk(image))
   tfx$SetTransformParameterMap(SimpleITK::ElastixImageFilter()$GetDefaultParameterMap("bspline"))
