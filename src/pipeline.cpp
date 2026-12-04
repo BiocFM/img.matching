@@ -16,25 +16,56 @@
 // R <-> OpenCV conversion
 // ---------------------------------------------------------------------------
 
-// R matrix -> single-channel CV_32F cv::Mat, values unchanged (scaling happens per detector)
-static cv::Mat rmatToMat(const Rcpp::NumericMatrix& m, const char* name)
+// R matrix (rows x cols) or array (rows x cols x channels) -> CV_32FC(channels)
+// cv::Mat with the same dimensionality, values unchanged (scaling happens per
+// detector). Channels keep R's order (e.g. RGB from png::readPNG), they are NOT
+// reordered to BGR, so convert to gray with COLOR_RGB2GRAY / COLOR_RGBA2GRAY.
+static cv::Mat rmatToMat(const Rcpp::NumericVector& m, const char* name)
 {
-    const int rows = m.nrow(), cols = m.ncol();
+    if (!m.hasAttribute("dim")) {
+        Rcpp::stop(std::string(name) + " must be a matrix or a 3-d array.");
+    }
+    const Rcpp::IntegerVector dim = m.attr("dim");
+    if (dim.size() != 2 && dim.size() != 3) {
+        Rcpp::stop(std::string(name) + " must be a matrix or a 3-d array.");
+    }
+    const int rows = dim[0], cols = dim[1];
+    const int chans = (dim.size() == 3) ? dim[2] : 1;
     if (rows < 8 || cols < 8) {
         Rcpp::stop(std::string(name) + " must be at least 8 x 8 pixels.");
     }
-    cv::Mat out(rows, cols, CV_32F);
+    if (chans < 1 || chans > 4) {
+        Rcpp::stop(std::string(name) + " must have 1 to 4 channels.");
+    }
+    cv::Mat out(rows, cols, CV_32FC(chans));
+    // R is column-major: element (r, c, k) is at r + rows * c + rows * cols * k
+    const R_xlen_t plane = static_cast<R_xlen_t>(rows) * cols;
     for (int r = 0; r < rows; ++r) {
         float* row = out.ptr<float>(r);
         for (int c = 0; c < cols; ++c) {
-            const double v = m(r, c);
-            if (!std::isfinite(v)) {
-                Rcpp::stop(std::string(name) + " contains NA, NaN or Inf values.");
+            for (int k = 0; k < chans; ++k) {
+                const double v = m[r + static_cast<R_xlen_t>(rows) * c + plane * k];
+                if (!std::isfinite(v)) {
+                    Rcpp::stop(std::string(name) + " contains NA, NaN or Inf values.");
+                }
+                row[c * chans + k] = static_cast<float>(v);
             }
-            row[c] = static_cast<float>(v);
         }
     }
     return out;
+}
+
+// Any rmatToMat output -> single-channel gray (CV_32F), via cv::cvtColor.
+static cv::Mat toGray(const cv::Mat& img)
+{
+    cv::Mat gray;
+    switch (img.channels()) {
+        case 1:  gray = img; break;
+        case 2:  cv::extractChannel(img, gray, 0); break;   // gray + alpha -> gray
+        case 3:  cv::cvtColor(img, gray, cv::COLOR_RGB2GRAY); break;
+        default: cv::cvtColor(img, gray, cv::COLOR_RGBA2GRAY); break;
+    }
+    return gray;
 }
 
 // Min-max scale to 0..255 and convert to 8 bit).
@@ -184,8 +215,8 @@ static cv::Mat estimateAffineRANSAC(const std::vector<cv::KeyPoint>& kp1,
 // ---------------------------------------------------------------------------
 
 // [[Rcpp::export]]
-Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
-                              Rcpp::NumericMatrix image2,
+Rcpp::List registerimages_cpp(Rcpp::NumericVector image1,
+                              Rcpp::NumericVector image2,
                               Rcpp::List parameters)
 {
     const auto t0 = std::chrono::steady_clock::now();
@@ -223,8 +254,8 @@ Rcpp::List registerimages_cpp(Rcpp::NumericMatrix image1,
     ransac_params.ransac_maxIters        = static_cast<int>(getNumber(parameters, "ransac_max_iters", ransac_params.ransac_maxIters));
 
     // --- images -----------------------------------------------------------
-    const cv::Mat img1 = rmatToMat(image1, "image1");
-    const cv::Mat img2 = rmatToMat(image2, "image2");
+    const cv::Mat img1 = toGray(rmatToMat(image1, "image1"));
+    const cv::Mat img2 = toGray(rmatToMat(image2, "image2"));
 
     // --- detection (declared here so they exist after the if/else) ----------
     std::vector<cv::KeyPoint> kp1, kp2;
