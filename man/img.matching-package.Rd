@@ -4,14 +4,15 @@
 \name{img.matching-package}
 \alias{img.matching}
 \alias{img.matching-package}
-\title{img.matching: What the Package Does (One Line, Title Case)}
+\title{img.matching: A deep learning powered image registration tool.}
 \description{
-A deep learning powered image registration tool.
+Registers pairs of images by estimating the geometric transformation that aligns them. Correspondences can be found with classical keypoint matching based on SIFT (Lowe, 2004) implemented through 'OpenCV', with learned keypoints and descriptors from 'SuperPoint' (DeTone et al., 2018), or with the dense deep learning matcher 'RoMa' (Edstedt et al., 2024). The deep learning methods run on 'LibTorch' via the 'torch' package. Alignments can be refined with non-rigid B-spline registration using 'Elastix' through 'SimpleITK'.
 }
 \seealso{
 Useful links:
 \itemize{
   \item \url{https://github.com/BiocFM/img.matching}
+  \item \url{https://biocfm.github.io/img.matching/}
   \item Report bugs at \url{https://github.com/BiocFM/img.matching/issues}
 }
 
@@ -22,7 +23,11 @@ Useful links:
 Authors:
 \itemize{
   \item Dominik Sagebiel \email{domin.sage@gmail.com}
-  \item Artür Manukyan \email{artur-man@hotmail.com} (\href{https://orcid.org/0000-0002-0441-9517}{ORCID})
+}
+
+Other contributors:
+\itemize{
+  \item Artür Manukyan \email{artur-man@hotmail.com} (\href{https://orcid.org/0000-0002-0441-9517}{ORCID}) [contributor]
 }
 
 }

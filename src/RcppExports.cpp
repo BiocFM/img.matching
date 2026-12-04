@@ -33,10 +33,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// warpimage_cpp
+Rcpp::NumericMatrix warpimage_cpp(Rcpp::NumericMatrix image, Rcpp::NumericMatrix transformation, int nrow, int ncol);
+RcppExport SEXP _img_matching_warpimage_cpp(SEXP imageSEXP, SEXP transformationSEXP, SEXP nrowSEXP, SEXP ncolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type image(imageSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type transformation(transformationSEXP);
+    Rcpp::traits::input_parameter< int >::type nrow(nrowSEXP);
+    Rcpp::traits::input_parameter< int >::type ncol(ncolSEXP);
+    rcpp_result_gen = Rcpp::wrap(warpimage_cpp(image, transformation, nrow, ncol));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_img_matching_lantern_init_cpp", (DL_FUNC) &_img_matching_lantern_init_cpp, 1},
     {"_img_matching_registerimages_cpp", (DL_FUNC) &_img_matching_registerimages_cpp, 3},
+    {"_img_matching_warpimage_cpp", (DL_FUNC) &_img_matching_warpimage_cpp, 4},
     {NULL, NULL, 0}
 };
 

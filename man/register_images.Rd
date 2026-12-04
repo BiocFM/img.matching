@@ -9,6 +9,7 @@ register_images(
   fixed,
   detector = c("sift", "superpoint", "roma"),
   transformation = c("affine", "homography"),
+  fine_alignment = c("none", "b-spline"),
   max_keypoints = 20000,
   model_path = NULL,
   device = "cpu"
@@ -17,9 +18,16 @@ register_images(
 \arguments{
 \item{moving, fixed}{(image1 and image 2).}
 
-\item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
+\item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or \code{"roma"}.}
 
-\item{transformation}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
+\item{transformation}{Coarse transformation estimated from the matches:
+\code{"affine"} or \code{"homography"}.}
+
+\item{fine_alignment}{Fine alignment after the coarse transformation:
+\code{"none"} (default) or \code{"b-spline"}, a non-rigid B-spline registration of
+the coarse-aligned \code{moving} image to \code{fixed} with Elastix (multi-resolution,
+mutual information), as in the VoltRon package. Needs the 'SimpleITK'
+package, see Details.}
 
 \item{max_keypoints}{the number of keypoints for SIFT}
 
@@ -28,9 +36,35 @@ register_images(
 \item{device}{device}
 }
 \value{
-An \code{img_registration} object.
+A list with the \code{transformation} (2 x 3 affine or 3 x 3 homography
+matrix mapping \code{moving} onto \code{fixed} pixel coordinates), \code{keypoints1},
+\code{keypoints2}, \code{matches} and \code{stats}. With \code{fine_alignment = "b-spline"},
+also \code{aligned_image}: \code{moving} aligned onto \code{fixed} by the coarse
+transformation and the B-spline, a numeric matrix with the dimensions of
+\code{fixed} (rows = y, columns = x; for 'EBImage' use
+\code{EBImage::Image(t(aligned_image))}), and \code{bspline_transformation}: the
+fitted B-spline transform, an Elastix parameter map as a named list of
+character vectors (e.g. \code{GridSize}, \code{GridSpacing} and \code{TransformParameters},
+the control-point coefficients). It maps the coarse-aligned \code{moving} image
+onto \code{fixed}, so it is applied after \code{transformation}. It is a plain R
+object: keep it with \code{saveRDS()} and apply it to other images with
+\code{\link[=apply_registration]{apply_registration()}}.
 }
 \description{
 Detects keypoints (SIFT or SuperPoint), matches them with FLANN and
 Lowe's ratio test, and estimates a transform mapping \code{moving} onto \code{fixed}.
+Optionally, the alignment is refined with a non-rigid B-spline registration
+(see \code{fine_alignment}).
+}
+\details{
+\code{fine_alignment = "b-spline"} uses the 'SimpleITK' package (>= 2.5.7, which
+includes Elastix). It is not on CRAN; install it from R-universe with
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{install.packages("SimpleITK.foyer",
+                 repos = "https://simpleitk.r-universe.dev", type = "source")
+SimpleITK.foyer::install_simpleitk()
+}\if{html}{\out{</div>}}
+
+The Elastix parameters are in
+\code{system.file("extdata", "bspline_map.txt", package = "img.matching")}.
 }

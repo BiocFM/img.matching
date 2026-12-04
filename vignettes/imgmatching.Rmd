@@ -66,8 +66,57 @@ reg <- register_images(fixed = ref_img,
 # RoMa
 
 ```{r roma}
-reg <- register_images(fixed = ref_img, 
+reg <- register_images(fixed = ref_img,
                        moving = img,
                        detector = "roma",
                        device = "cpu")
+```
+
+# B-spline fine alignment
+
+The coarse (affine or homography) alignment can be refined with a non-rigid
+B-spline registration, run with Elastix through the
+[SimpleITK](https://simpleitk.org) package as in
+[VoltRon](https://github.com/BIMSBbioinfo/VoltRon). SimpleITK is not on CRAN;
+install it from R-universe with:
+
+```{r install-simpleitk, eval = FALSE}
+install.packages("SimpleITK.foyer",
+                 repos = "https://simpleitk.r-universe.dev", type = "source")
+SimpleITK.foyer::install_simpleitk()
+```
+
+```{r simpleitk, include = FALSE, eval = TRUE}
+sitk_ok <- torch_ok && requireNamespace("SimpleITK", quietly = TRUE)
+```
+
+The result then has an `aligned_image`: the moving image aligned onto the
+reference image, as a matrix (rows = y, columns = x).
+
+```{r bspline, eval = sitk_ok}
+reg <- register_images(fixed = ref_img,
+                       moving = img,
+                       detector = "sift",
+                       fine_alignment = "b-spline")
+```
+
+Apply affine with `EBImage` and b-spline alignment.
+
+```{r align_fine}
+img_affine <- affine(x = img,
+                     m = t(reg$transformation),
+                     output.dim = dim(ref_img)[1:2], 
+                     filter = "bilinear")
+img_bspline <- bspline(img_reg, reg$bspline_transformation)
+
+# visualize
+layout(matrix(1:2, nrow = 1))
+plot(img_affine)
+plot(img_bspline)
+```
+
+Apply affine and b-spline alignment.
+
+```{r bspline-apply, eval = FALSE}
+other <- apply_registration(other_channel, reg)
 ```
