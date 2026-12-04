@@ -16,7 +16,7 @@ test_that("b-spline without SimpleITK fails early with installation instructions
 img <- nuclei_image()
 ref <- EBImage::rotate(img, angle = 45)
 
-test_that(paste(detector, "recovers a known 45 degree rotation"), {
+test_that("SIFT+B-spline alignment", {
   reg <- register_images(moving = img, fixed = ref, detector = "sift",
                          fine_alignment = "b-spline")
 })

@@ -32,27 +32,22 @@ sitk_to_matrix <- function(img) {
   SimpleITK::as.array(img)
 }
 
-# moving, fixed: numeric matrices (rows = y, columns = x), as from as_img_matrix().
-# transformation: the 2 x 3 (affine) or 3 x 3 (homography) matrix mapping moving
-# onto fixed, from registerimages_cpp().
-# Returns a list with
-#  - aligned_image: the aligned moving image, a numeric matrix with the dimensions
-#    of fixed;
-#  - transformation: the fitted B-spline transform, as an Elastix parameter map:
-#    a named list of character vectors (GridSize, GridSpacing, Size,
-#    TransformParameters = the control-point coefficients, ...). A plain R object,
-#    so it survives saveRDS(). It maps the coarse-warped moving image (see
-#    warpimage_cpp()) onto fixed; apply it with transformix_apply().
+#' @importFrom EBImage affine channel
+#' @noRd
 .bspline_alignment <- function(moving, fixed, transformation, verbose = FALSE) {
 
   # check SimpleITK
   check_simpleitk()
 
+  # Elastix needs single-channel images
+  moving <- EBImage::channel(moving, "gray")
+  fixed <- EBImage::channel(fixed, "gray")
+
   # coarse: warp the moving image onto the grid of the fixed image
-  coarse <- affine(x = moving,
-                   m = t(transformation),
-                   output.dim = dim(fixed)[1:2],
-                   filter = "bilinear")
+  coarse <- EBImage::affine(x = moving,
+                            m = t(transformation),
+                            output.dim = dim(fixed)[1:2],
+                            filter = "bilinear")
 
   # fine: Elastix writes its files to an output directory, so give it a fresh one
   outdir <- tempfile("img_matching_elastix_")
@@ -60,7 +55,8 @@ sitk_to_matrix <- function(img) {
   on.exit(unlink(outdir, recursive = TRUE), add = TRUE)
   elx <- SimpleITK::ElastixImageFilter()
   elx$SetOutputDirectory(outdir)
-  elx$LogToConsoleOff()
+  if(!verbose)
+    elx$LogToConsoleOff()
   elx$SetFixedImage(matrix_to_sitk(fixed))
   elx$SetMovingImage(matrix_to_sitk(coarse))
   elx$SetParameterMap(elx$ReadParameterFile(
@@ -104,9 +100,32 @@ sitk_to_matrix <- function(img) {
 # Needs no parameter file: Transformix refuses an empty map, so it is seeded with an
 # in-memory default map and every entry of the saved transform is set on top of it
 # (the leftover defaults are registration settings, which Transformix ignores).
-# image: numeric matrix (rows = y, columns = x) with the dimensions of fixed.
+# image: an EBImage Image or a numeric matrix with the dimensions of fixed, i.e. one
+# channel, or an Image with several channels / frames (e.g. colour), which is
+# transformed channel by channel. Returns an Image with the dimensions and colour
+# mode of the input. As the transform was fitted on the coarse-warped image, a
+# moving image must be warped onto the fixed grid first, see .bspline_alignment().
 bspline <- function(image, parameters, verbose = TRUE) {
   check_simpleitk()
+  is_image <- methods::is(image, "Image")
+  data <- if (is_image) EBImage::imageData(image) else image
+  d <- dim(data)
+  if (!is.numeric(data) || !length(d) %in% c(2L, 3L)) {
+    stop("'image' must be a numeric matrix or an Image with one or several channels.",
+         call. = FALSE)
+  }
+  if (length(d) == 2L) {
+    return(EBImage::Image(.bspline_channel(data, parameters, verbose)))
+  }
+  channels <- lapply(seq_len(d[3]), function(i) {
+    .bspline_channel(data[, , i], parameters, verbose)
+  })
+  EBImage::Image(array(unlist(channels, use.names = FALSE), dim = d),
+                 colormode = if (is_image) EBImage::colorMode(image) else EBImage::Grayscale)
+}
+
+# One channel: numeric matrix (rows = y, columns = x) -> numeric matrix.
+.bspline_channel <- function(image, parameters, verbose) {
   outdir <- tempfile("img_matching_transformix_")
   dir.create(outdir)
   on.exit(unlink(outdir, recursive = TRUE), add = TRUE)
@@ -118,5 +137,5 @@ bspline <- function(image, parameters, verbose = TRUE) {
   tfx$SetMovingImage(matrix_to_sitk(image))
   tfx$SetTransformParameterMap(SimpleITK::ElastixImageFilter()$GetDefaultParameterMap("bspline"))
   for (key in names(parameters)) tfx$SetTransformParameter(key, parameters[[key]])
-  EBImage::Image(sitk_to_matrix(tfx$Execute()))
+  sitk_to_matrix(tfx$Execute())
 }
