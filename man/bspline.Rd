@@ -7,7 +7,10 @@
 bspline(image, parameters, verbose = TRUE)
 }
 \arguments{
-\item{image}{An Image object}
+\item{image}{An EBImage \code{Image}, with one or several channels. A plain numeric
+matrix is taken to be in the layout of an \code{Image} data, i.e. \verb{[x, y]} (width x
+height), not the (height x width) layout of the matrices that
+\code{\link[=register_images]{register_images()}} works on: pass \code{t(m)} for such a matrix \code{m}.}
 
 \item{parameters}{B-spline parameters}
 

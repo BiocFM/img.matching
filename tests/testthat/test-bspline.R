@@ -1,11 +1,16 @@
 skip_if_no_simpleitk()
 
-# A small gray image, a smoothly deformed copy of it, and the B-spline fitted to
-# bring the copy back (identity coarse transformation, so the copy is already on
-# the grid of the fixed image).
-fixed <- EBImage::resize(nuclei_image(), w = 200, h = 200)
-moving <- EBImage::Image(deform_image(EBImage::imageData(fixed), amplitude = 4, period = 200))
-fit <- .bspline_alignment(moving, fixed, cbind(diag(2), 0))
+# A gray image, a smoothly deformed copy of it, and the B-spline fitted to bring
+# the copy back (the copy is already on the grid of the fixed image). The image is
+# not square (360 wide x 240 high), so that x and y cannot be mixed up unnoticed.
+# The registration settings are meant for large images; much smaller ones do not
+# improve.
+fixed <- nuclei_image()[1:360, 1:240]
+moving <- EBImage::Image(deform_image(EBImage::imageData(fixed)))
+fit <- .bspline_alignment(moving, fixed)
+
+# mean absolute difference between two images
+mad <- function(a, b) mean(abs(EBImage::imageData(a) - EBImage::imageData(b)))
 
 # RGB version of the moving image: the gray moving image is the first channel
 rgb_from <- function(g) {
@@ -20,9 +25,8 @@ test_that("bspline transforms a single-channel matrix and image", {
   expect_s4_class(from_matrix, "Image")
   expect_equal(dim(from_matrix), dim(fixed))
   expect_equal(from_matrix, from_image)
-  # same transform as the one applied by the registration itself
-  expect_equal(EBImage::imageData(from_image), EBImage::imageData(fit$image),
-               tolerance = 1e-5)
+  # the fitted transform brings the deformed image back towards the fixed one
+  expect_lt(mad(from_image, fixed), 0.85 * mad(moving, fixed))
 })
 
 test_that("bspline transforms an RGB image channel by channel", {
@@ -37,7 +41,8 @@ test_that("bspline transforms an RGB image channel by channel", {
     expect_equal(EBImage::imageData(out)[, , i], EBImage::imageData(ch))
   }
   # channel 1 is the image the B-spline was fitted on
-  expect_equal(EBImage::imageData(out)[, , 1], EBImage::imageData(fit$image),
+  expect_equal(EBImage::imageData(out)[, , 1],
+               EBImage::imageData(bspline(moving, fit$transformation, verbose = FALSE)),
                tolerance = 1e-5)
   # the channels are transformed independently, not mixed up
   expect_gt(max(abs(EBImage::imageData(out)[, , 1] - EBImage::imageData(out)[, , 3])), 0.1)

@@ -78,8 +78,7 @@ reg <- register_images(fixed = fixed,
 
 The coarse (affine) alignment can be refined with a non-rigid
 B-spline registration, run with Elastix through the
-[SimpleITK](https://simpleitk.org) package as in
-[VoltRon](https://github.com/BIMSBbioinfo/VoltRon). SimpleITK is not on CRAN;
+[SimpleITK](https://simpleitk.org) package. Since SimpleITK is not on CRAN;
 install it from R-universe with:
 
 ```{r install-simpleitk, eval = FALSE}

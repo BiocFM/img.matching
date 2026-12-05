@@ -29,11 +29,62 @@ for (detector in names(detectors)) {
       expect_equal(dim(reg$transformation), c(2, 3))
       expect_gt(reg$stats$n_inliers, 10)
       A <- reg$transformation
-      expect_equal(abs(rotation_degrees(A)), 45, tolerance = 0.03)
+      # signed: swapping x and y (a transposed input) flips the sign of a rotation
+      expect_equal(rotation_degrees(A), 45, tolerance = 0.03)
       expect_equal(det(A[, 1:2]), 1, tolerance = 0.03)   # pure rotation: no scaling/shear
     })
   })
 }
+
+# A non-square image tells x (column) from y (row); on a square one, a transposed
+# input still gives a rotation of the right size, only of the wrong sign.
+moving_ns <- img[1:360, 1:240]                                    # 360 wide x 240 high
+fixed_ns <- EBImage::rotate(moving_ns, angle = 30, bg.col = 0)
+register_sift <- function(moving, fixed) {
+  A <- NULL
+  utils::capture.output(
+    A <- suppressMessages(register_images(moving, fixed, detector = "sift"))$transformation
+  )
+  A
+}
+
+test_that("the transformation is in (x = column, y = row) coordinates", {
+  A <- register_sift(moving_ns, fixed_ns)
+  expect_equal(rotation_degrees(A), 30, tolerance = 0.03)
+  # applied the way the vignette does, it maps moving onto fixed
+  warped <- EBImage::affine(moving_ns, t(A), output.dim = dim(fixed_ns)[1:2],
+                            bg.col = 0, filter = "bilinear")
+  expect_lt(mean(abs(EBImage::imageData(warped) - EBImage::imageData(fixed_ns))), 0.005)
+})
+
+test_that("images, (height x width) matrices and png files register the same way", {
+  A_img <- register_sift(moving_ns, fixed_ns)
+
+  # a matrix is (height x width), the transpose of EBImage's data
+  A_mat <- register_sift(t(EBImage::imageData(moving_ns)), t(EBImage::imageData(fixed_ns)))
+  # not identical: RANSAC is random. A transposed input would be off by a rotation
+  # of the opposite sign.
+  expect_equal(A_mat, A_img, tolerance = 0.01)
+
+  skip_if_not_installed("png")
+  f_moving <- tempfile(fileext = ".png")
+  f_fixed <- tempfile(fileext = ".png")
+  on.exit(unlink(c(f_moving, f_fixed)))
+  EBImage::writeImage(moving_ns, f_moving)
+  EBImage::writeImage(fixed_ns, f_fixed)
+  A_png <- register_sift(f_moving, f_fixed)
+  expect_equal(rotation_degrees(A_png), 30, tolerance = 0.03)
+  expect_equal(A_png, A_img, tolerance = 0.01)       # the png has 8 bit values
+})
+
+test_that("a colour image registers like its luminance", {
+  color <- function(g) {
+    d <- EBImage::imageData(g)
+    EBImage::Image(array(c(d, d, d), dim = c(dim(d), 3)), colormode = "Color")
+  }
+  expect_equal(register_sift(color(moving_ns), color(fixed_ns)),
+               register_sift(moving_ns, fixed_ns), tolerance = 0.01)
+})
 
 test_that("RoMa refuses non-cpu devices", {
   m <- matrix(runif(64 * 64), 64, 64)

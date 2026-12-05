@@ -33,7 +33,6 @@ Imports:
     torch,
     hfhub
 Suggests:
-    magick,
     png,
     ijtiff,
     knitr,
@@ -49,7 +48,7 @@ Config/roxygen2/version: 8.1.2
 Collate: 
     'AllGenerics.R'
     'RcppExports.R'
-    'as_img_matrix.R'
+    'as_gray.R'
     'fine_alignment.R'
     'img.matching-package.R'
     'register_images.R'

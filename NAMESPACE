@@ -3,8 +3,7 @@
 export(bspline)
 export(register_images)
 importFrom(EBImage,
-  affine,
-  channel,
+  colorMode,
   imageData
 )
 importFrom(Rcpp,sourceCpp)

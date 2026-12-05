@@ -17,7 +17,7 @@ register_images(
 )
 }
 \arguments{
-\item{moving, fixed}{(image1 and image 2).}
+\item{moving, fixed}{an object of Image class}
 
 \item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or \code{"roma"}.}
 
@@ -28,8 +28,7 @@ register_images(
 \item{fine_alignment}{Fine alignment after the coarse transformation:
 \code{"none"} (default) or \code{"b-spline"}, a non-rigid B-spline registration of
 the coarse-aligned \code{moving} image to \code{fixed} with Elastix (multi-resolution,
-mutual information), as in the VoltRon package. Needs the 'SimpleITK'
-package, see Details.}
+mutual information). Needs the 'SimpleITK' package, see Details.}
 
 \item{max_keypoints}{the number of keypoints for SIFT}
 
@@ -43,9 +42,9 @@ package, see Details.}
 A list with the transformations
 }
 \description{
-Detects keypoints (SIFT or SuperPoint), matches them with FLANN and
-Lowe's ratio test, and estimates a transform mapping \code{moving} onto \code{fixed}.
-Optionally, the alignment is refined with a non-rigid B-spline registration
+Detects keypoints with SIFT, SuperPoint or RoMa methods. SIFT and SuperPoint
+keypoints are matched with the FLANN method. An optional refinement of
+alignment can be performed using a non-rigid B-spline registration
 (see \code{fine_alignment}).
 }
 \details{

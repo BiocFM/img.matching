@@ -28,22 +28,16 @@ sitk_to_matrix <- function(img) {
   SimpleITK::as.array(img)
 }
 
-#' @importFrom EBImage affine channel
 #' @noRd
-.bspline_alignment <- function(moving, fixed, transformation, verbose = FALSE) {
+.bspline_alignment <- function(moving, fixed, verbose = FALSE) {
 
   # check SimpleITK
   .check_simpleitk()
 
-  # Elastix needs single-channel images
-  moving <- EBImage::channel(moving, "gray")
-  fixed <- EBImage::channel(fixed, "gray")
-
-  # coarse: warp the moving image onto the grid of the fixed image
-  coarse <- EBImage::affine(x = moving,
-                            m = t(transformation),
-                            output.dim = dim(fixed)[1:2],
-                            filter = "bilinear")
+  # Elastix needs single-channel 2-d images
+  if (length(dim(moving)) != 2L || length(dim(fixed)) != 2L) {
+    stop("B-spline alignment needs single-channel (2-d) images.", call. = FALSE)
+  }
 
   # fine: Elastix writes its files to an output directory, so give it a fresh one
   outdir <- tempfile("img_matching_elastix_")
@@ -54,7 +48,7 @@ sitk_to_matrix <- function(img) {
   if(!verbose)
     elx$LogToConsoleOff()
   elx$SetFixedImage(matrix_to_sitk(fixed))
-  elx$SetMovingImage(matrix_to_sitk(coarse))
+  elx$SetMovingImage(matrix_to_sitk(moving))
   elx$SetParameterMap(elx$ReadParameterFile(
     system.file("extdata", "bspline_map.txt", package = "img.matching", mustWork = TRUE)
   ))
@@ -73,8 +67,7 @@ sitk_to_matrix <- function(img) {
     stop("B-spline fine alignment ran, but Elastix wrote no transform parameters.",
          call. = FALSE)
   }
-  list(image = EBImage::Image(sitk_to_matrix(aligned)),
-       transformation = .parse_elastix_parameters(readLines(tp_file)))
+  list(transformation = .parse_elastix_parameters(readLines(tp_file)))
 }
 
 #' @noRd
@@ -93,7 +86,10 @@ sitk_to_matrix <- function(img) {
 #'
 #' Applies a B-spline transform (an Elastix parameter map as a list
 #'
-#' @param image An Image object
+#' @param image An EBImage `Image`, with one or several channels. A plain numeric
+#'   matrix is taken to be in the layout of an `Image` data, i.e. `[x, y]` (width x
+#'   height), not the (height x width) layout of the matrices that
+#'   [register_images()] works on: pass `t(m)` for such a matrix `m`.
 #' @param parameters B-spline parameters
 #' @param verbose verbose
 #'

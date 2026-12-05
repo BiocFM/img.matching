@@ -1,9 +1,3 @@
-// Elastix parameter map for B-spline fine alignment (register_images(fine_alignment = "b-spline")).
-// The registration settings are those of VoltRon's bspline_map.txt
-// (https://github.com/BIMSBbioinfo/VoltRon/blob/main/inst/extdata/bspline_map.txt).
-// Changed for img.matching: ResultImagePixelType (float, so images keep their
-// intensity range), ResampleInterpolator (linear, like the coarse warp) and
-// WriteTransformParametersEachResolution (off).
 (AutomaticScalesEstimation "true")
 (AutomaticTransformInitialization "false")
 (BSplineInterpolationOrder 1)
