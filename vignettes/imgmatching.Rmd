@@ -110,7 +110,7 @@ img_affine <- affine(x = moving,
                      m = t(reg$transformation),
                      output.dim = dim(fixed)[1:2], 
                      filter = "bilinear")
-img_bspline <- bspline(img_reg, reg$bspline_transformation, verbose = TRUE)
+img_bspline <- bspline(img_affine, reg$bspline_transformation, verbose = TRUE)
 
 # visualize
 layout(matrix(1:2, nrow = 1))

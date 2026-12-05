@@ -39,17 +39,7 @@ package, see Details.}
 \item{verbose}{verbose}
 }
 \value{
-A list with the \code{transformation} (2 x 3 affine or 3 x 3 homography
-matrix mapping \code{moving} onto \code{fixed} pixel coordinates), \code{keypoints1},
-\code{keypoints2}, \code{matches} and \code{stats}. With \code{fine_alignment = "b-spline"},
-also \code{aligned_image}: \code{moving} aligned onto \code{fixed} by the coarse
-transformation and the B-spline, a numeric matrix with the dimensions of
-\code{fixed} (rows = y, columns = x; for 'EBImage' use
-\code{EBImage::Image(t(aligned_image))}), and \code{bspline_transformation}: the
-fitted B-spline transform, an Elastix parameter map as a named list of
-character vectors (e.g. \code{GridSize}, \code{GridSpacing} and \code{TransformParameters},
-the control-point coefficients). It maps the coarse-aligned \code{moving} image
-onto \code{fixed}, so it is applied after \code{transformation}.
+A list with the transformations
 }
 \description{
 Detects keypoints (SIFT or SuperPoint), matches them with FLANN and

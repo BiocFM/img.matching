@@ -30,17 +30,7 @@
 #'
 #' @importFrom hfhub hub_download
 #'
-#' @return A list with the `transformation` (2 x 3 affine or 3 x 3 homography
-#'   matrix mapping `moving` onto `fixed` pixel coordinates), `keypoints1`,
-#'   `keypoints2`, `matches` and `stats`. With `fine_alignment = "b-spline"`,
-#'   also `aligned_image`: `moving` aligned onto `fixed` by the coarse
-#'   transformation and the B-spline, a numeric matrix with the dimensions of
-#'   `fixed` (rows = y, columns = x; for 'EBImage' use
-#'   `EBImage::Image(t(aligned_image))`), and `bspline_transformation`: the
-#'   fitted B-spline transform, an Elastix parameter map as a named list of
-#'   character vectors (e.g. `GridSize`, `GridSpacing` and `TransformParameters`,
-#'   the control-point coefficients). It maps the coarse-aligned `moving` image
-#'   onto `fixed`, so it is applied after `transformation`.
+#' @return A list with the transformations
 #'
 #' @export
 register_images <- function(moving, fixed,
