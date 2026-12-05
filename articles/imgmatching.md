@@ -12,18 +12,20 @@ library(EBImage)
 ``` r
 
 # image
-img <- EBImage::readImage(
+moving <- EBImage::readImage(
   system.file("extdata", "nuclei.tif", package = "img.matching") 
 )
+
+# create fixed image
+fixed <- EBImage::rotate(moving, angle = 45)
 ```
 
 ## SuperPoint
 
 ``` r
 
-ref_img <- EBImage::rotate(img, angle = 45)
-reg <- register_images(fixed = ref_img, 
-                       moving = img,
+reg <- register_images(fixed = fixed, 
+                       moving = moving,
                        detector = "sift",
                        device = "cpu")
 ```
@@ -32,9 +34,9 @@ Aligning images with `EBImage`.
 
 ``` r
 
-img_reg <- affine(x = img,
+img_reg <- affine(x = moving,
                    m = t(reg$transformation),
-                   output.dim = dim(ref_img)[1:2], 
+                   output.dim = dim(fixed)[1:2], 
                    filter = "bilinear")
 plot(img_reg)
 ```
@@ -43,8 +45,8 @@ Using other devices.
 
 ``` r
 
-reg <- register_images(fixed = ref_img, 
-                       moving = img,
+reg <- register_images(fixed = fixed, 
+                       moving = moving,
                        detector = "superpoint",
                        device = "mps")
 ```
@@ -53,8 +55,47 @@ reg <- register_images(fixed = ref_img,
 
 ``` r
 
-reg <- register_images(fixed = ref_img, 
-                       moving = img,
+reg <- register_images(fixed = fixed,
+                       moving = moving,
                        detector = "roma",
                        device = "cpu")
+```
+
+## B-spline fine alignment
+
+The coarse (affine) alignment can be refined with a non-rigid B-spline
+registration, run with Elastix through the
+[SimpleITK](https://simpleitk.org) package. Since SimpleITK is not on
+CRAN; install it from R-universe with:
+
+``` r
+
+install.packages("SimpleITK.foyer",
+                 repos = "https://simpleitk.r-universe.dev", type = "source")
+SimpleITK.foyer::install_simpleitk()
+```
+
+``` r
+
+reg <- register_images(fixed = fixed,
+                       moving = moving,
+                       detector = "sift",
+                       fine_alignment = "b-spline")
+```
+
+Apply affine transformation with `EBImage` followed by an b-spline
+transformation.
+
+``` r
+
+img_affine <- affine(x = moving,
+                     m = t(reg$transformation),
+                     output.dim = dim(fixed)[1:2], 
+                     filter = "bilinear")
+img_bspline <- bspline(img_affine, reg$bspline_transformation, verbose = TRUE)
+
+# visualize
+layout(matrix(1:2, nrow = 1))
+plot(img_affine)
+plot(img_bspline)
 ```

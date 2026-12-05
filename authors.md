@@ -13,11 +13,11 @@ Source:
 [`DESCRIPTION`](https://github.com/BiocFM/img.matching/blob/main/DESCRIPTION)
 
 Sagebiel D (2026). *img.matching: A deep learning powered image
-registration tool.*. R package version 0.1.0,
+registration tool*. R package version 0.1.0,
 <https://github.com/BiocFM/img.matching>.
 
     @Manual{,
-      title = {img.matching: A deep learning powered image registration tool.},
+      title = {img.matching: A deep learning powered image registration tool},
       author = {Dominik Sagebiel},
       year = {2026},
       note = {R package version 0.1.0},
