@@ -1,6 +1,7 @@
 // Registration pipeline: detection (SIFT or SuperPoint) -> FLANN + Lowe's
 // ratio test, or RoMa (dense matching, matches directly) -> RANSAC homography
-// (outlier filter) -> affine on the inliers.
+// (outlier filter) -> affine on the inliers. Also warps images with the
+// estimated transformation (used before B-spline fine alignment).
 
 #include "superpoint.h"
 #include "roma.h"

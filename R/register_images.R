@@ -2,28 +2,51 @@
 #'
 #' Detects keypoints (SIFT or SuperPoint), matches them with FLANN and
 #' Lowe's ratio test, and estimates a transform mapping `moving` onto `fixed`.
+#' Optionally, the alignment is refined with a non-rigid B-spline registration
+#' (see `fine_alignment`).
 #'
 #' @param moving,fixed (image1 and image 2).
-#' @param detector Keypoint detector: `"sift"`, `"superpoint"` or "roma"``
-#' @param transformation Keypoint detector: `"sift"`, `"superpoint"` or "roma"``
+#' @param detector Keypoint detector: `"sift"`, `"superpoint"` or `"roma"`.
+#' @param transformation Coarse transformation estimated from the matches:
+#'   `"affine"` or `"homography"`.
+#' @param fine_alignment Fine alignment after the coarse transformation:
+#'   `"none"` (default) or `"b-spline"`, a non-rigid B-spline registration of
+#'   the coarse-aligned `moving` image to `fixed` with Elastix (multi-resolution,
+#'   mutual information), as in the VoltRon package. Needs the 'SimpleITK'
+#'   package, see Details.
 #' @param max_keypoints the number of keypoints for SIFT
 #' @param model_path the path to the scripted model, if not provided, the default model will be used.
 #' @param device device
+#' @param verbose verbose
+#'
+#' @details
+#' `fine_alignment = "b-spline"` uses the 'SimpleITK' package (>= 2.5.7, which
+#' includes Elastix). It is not on CRAN; install it from R-universe with
+#' ```
+#' install.packages("SimpleITK.foyer",
+#'                  repos = "https://simpleitk.r-universe.dev", type = "source")
+#' SimpleITK.foyer::install_simpleitk()
+#' ```
 #'
 #' @importFrom hfhub hub_download
 #'
-#' @return An `img_registration` object.
+#' @return A list with the transformations
 #'
 #' @export
 register_images <- function(moving, fixed,
                             detector = c("sift", "superpoint", "roma"),
                             transformation = c("affine", "homography"),
+                            fine_alignment = c("none", "b-spline"),
                             max_keypoints = 20000,
                             model_path = NULL,
-                            device = "cpu"){
+                            device = "cpu",
+                            verbose = FALSE){
 
   detector <- match.arg(detector)
   transformation <- match.arg(transformation)
+  fine_alignment <- match.arg(fine_alignment)
+  # fail before the (possibly slow) coarse registration
+  if (fine_alignment == "b-spline") .check_simpleitk()
   imgm <- as_img_matrix(moving)
   imgf <- as_img_matrix(fixed)
 
@@ -72,6 +95,16 @@ register_images <- function(moving, fixed,
     show_result("RoMa", res)
   } else{
     stop("Detector is invalid. Choose either superpoint or sift")
+  }
+
+  if (fine_alignment == "b-spline") {
+    message("Running B-spline fine alignment with SimpleITK (Elastix) ...")
+    bspline_transformation <- .bspline_alignment(moving = moving,
+                                                 fixed = fixed,
+                                                 transformation = res$transformation,
+                                                 verbose = verbose)
+    res$aligned = bspline_transformation$image
+    res$bspline_transformation <- bspline_transformation$transformation
   }
   invisible(res)
 }
