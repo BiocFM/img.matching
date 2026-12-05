@@ -1,6 +1,4 @@
-skip_if_not_installed("SimpleITK")
-skip_if(inherits(try(check_simpleitk(), silent = TRUE), "try-error"),
-        "SimpleITK without Elastix")
+skip_if_no_simpleitk()
 
 # A small gray image, a smoothly deformed copy of it, and the B-spline fitted to
 # bring the copy back (identity coarse transformation, so the copy is already on

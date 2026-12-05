@@ -1,10 +1,5 @@
-# B-spline fine alignment with SimpleITK (Elastix), as in the VoltRon package:
-# the moving image is first warped onto the grid of the fixed image with the
-# coarse transformation, then a non-rigid B-spline registration of the warped
-# image to the fixed image is run with Elastix.
-
 # Stops with installation instructions unless SimpleITK with Elastix is available.
-check_simpleitk <- function() {
+.check_simpleitk <- function() {
   install <- paste0(
     "  install.packages(\"SimpleITK.foyer\", ",
     "repos = \"https://simpleitk.r-universe.dev\", type = \"source\")\n",
@@ -23,11 +18,12 @@ check_simpleitk <- function() {
   invisible(TRUE)
 }
 
-# SimpleITK indexes images as (x, y): the transpose of our (rows = y, columns = x) matrices.
+#' @noRd
 matrix_to_sitk <- function(x) {
   SimpleITK::Cast(SimpleITK::as.image(x), "sitkFloat32")
 }
 
+#' @noRd
 sitk_to_matrix <- function(img) {
   SimpleITK::as.array(img)
 }
@@ -37,7 +33,7 @@ sitk_to_matrix <- function(img) {
 .bspline_alignment <- function(moving, fixed, transformation, verbose = FALSE) {
 
   # check SimpleITK
-  check_simpleitk()
+  .check_simpleitk()
 
   # Elastix needs single-channel images
   moving <- EBImage::channel(moving, "gray")
@@ -81,9 +77,7 @@ sitk_to_matrix <- function(img) {
        transformation = .parse_elastix_parameters(readLines(tp_file)))
 }
 
-# Elastix parameter file lines -> named list of character vectors, one per
-# "(Key value1 value2 ...)" line; quotes are dropped and values are kept as the
-# strings Elastix wrote, so no precision is lost. Comment lines are ignored.
+#' @noRd
 .parse_elastix_parameters <- function(lines) {
   lines <- trimws(lines[grepl("^\\s*\\(", lines)])
   body <- sub("\\)\\s*$", "", sub("^\\(", "", lines))
@@ -95,18 +89,19 @@ sitk_to_matrix <- function(img) {
   stats::setNames(values, key)
 }
 
-# Applies a B-spline transform (an Elastix parameter map as a list, see
-# bspline_alignment()) to an image on the grid of fixed, i.e. after the coarse warp.
-# Needs no parameter file: Transformix refuses an empty map, so it is seeded with an
-# in-memory default map and every entry of the saved transform is set on top of it
-# (the leftover defaults are registration settings, which Transformix ignores).
-# image: an EBImage Image or a numeric matrix with the dimensions of fixed, i.e. one
-# channel, or an Image with several channels / frames (e.g. colour), which is
-# transformed channel by channel. Returns an Image with the dimensions and colour
-# mode of the input. As the transform was fitted on the coarse-warped image, a
-# moving image must be warped onto the fixed grid first, see .bspline_alignment().
+#' bspline
+#'
+#' Applies a B-spline transform (an Elastix parameter map as a list
+#'
+#' @param image An Image object
+#' @param parameters B-spline parameters
+#' @param verbose verbose
+#'
+#' @returns An object of Image class
+#'
+#' @export
 bspline <- function(image, parameters, verbose = TRUE) {
-  check_simpleitk()
+  .check_simpleitk()
   is_image <- methods::is(image, "Image")
   data <- if (is_image) EBImage::imageData(image) else image
   d <- dim(data)
@@ -124,7 +119,7 @@ bspline <- function(image, parameters, verbose = TRUE) {
                  colormode = if (is_image) EBImage::colorMode(image) else EBImage::Grayscale)
 }
 
-# One channel: numeric matrix (rows = y, columns = x) -> numeric matrix.
+#' @noRd
 .bspline_channel <- function(image, parameters, verbose) {
   outdir <- tempfile("img_matching_transformix_")
   dir.create(outdir)

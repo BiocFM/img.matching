@@ -1,5 +1,5 @@
 Package: img.matching
-Title: A deep learning powered image registration tool.
+Title: A deep learning powered image registration tool
 Version: 0.1.0
 Authors@R: c(
     person("Dominik", "Sagebiel",

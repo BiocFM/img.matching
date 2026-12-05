@@ -65,7 +65,4 @@ includes Elastix). It is not on CRAN; install it from R-universe with
                  repos = "https://simpleitk.r-universe.dev", type = "source")
 SimpleITK.foyer::install_simpleitk()
 }\if{html}{\out{</div>}}
-
-The Elastix parameters are in
-\code{system.file("extdata", "bspline_map.txt", package = "img.matching")}.
 }

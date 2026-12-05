@@ -17,6 +17,10 @@ img <- nuclei_image()
 ref <- EBImage::rotate(img, angle = 45)
 
 test_that("SIFT+B-spline alignment", {
+  skip_if_no_simpleitk()
   reg <- register_images(moving = img, fixed = ref, detector = "sift",
                          fine_alignment = "b-spline")
+  expect_s4_class(reg$aligned, "Image")
+  expect_equal(dim(reg$aligned), dim(ref))
+  expect_type(reg$bspline_transformation, "list")
 })

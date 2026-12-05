@@ -27,8 +27,6 @@
 #'                  repos = "https://simpleitk.r-universe.dev", type = "source")
 #' SimpleITK.foyer::install_simpleitk()
 #' ```
-#' The Elastix parameters are in
-#' `system.file("extdata", "bspline_map.txt", package = "img.matching")`.
 #'
 #' @importFrom hfhub hub_download
 #'
@@ -58,7 +56,7 @@ register_images <- function(moving, fixed,
   transformation <- match.arg(transformation)
   fine_alignment <- match.arg(fine_alignment)
   # fail before the (possibly slow) coarse registration
-  if (fine_alignment == "b-spline") check_simpleitk()
+  if (fine_alignment == "b-spline") .check_simpleitk()
   imgm <- as_img_matrix(moving)
   imgf <- as_img_matrix(fixed)
 
