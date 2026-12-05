@@ -105,7 +105,7 @@ reg <- register_images(fixed = fixed,
 Apply affine transformation with `EBImage` followed by an b-spline 
 transformation.
 
-```{r align_fine}
+```{r align_fine, eval = sitk_ok}
 img_affine <- affine(x = moving,
                      m = t(reg$transformation),
                      output.dim = dim(fixed)[1:2], 
