@@ -22,7 +22,8 @@ register_images(
 \item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or \code{"roma"}.}
 
 \item{transformation}{Coarse transformation estimated from the matches:
-\code{"affine"} or \code{"homography"}.}
+\code{"affine"} or \code{"homography"}. A \code{"homography"} cannot be combined with
+\code{fine_alignment = "b-spline"}.}
 
 \item{fine_alignment}{Fine alignment after the coarse transformation:
 \code{"none"} (default) or \code{"b-spline"}, a non-rigid B-spline registration of

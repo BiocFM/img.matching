@@ -6,6 +6,14 @@ test_that("invalid fine_alignment is rejected", {
   expect_error(register_images(m, m, fine_alignment = "foo"), "should be one of")
 })
 
+test_that("b-spline cannot follow a homography", {
+  m <- matrix(runif(64), 8, 8)
+  # rejected before SimpleITK is even looked for, so no skip_if_no_simpleitk()
+  expect_error(register_images(m, m, transformation = "homography",
+                               fine_alignment = "b-spline"),
+               "affine coarse transformation")
+})
+
 test_that("b-spline without SimpleITK fails early with installation instructions", {
   skip_if(requireNamespace("SimpleITK", quietly = TRUE), "SimpleITK is installed")
   m <- matrix(runif(64), 8, 8)

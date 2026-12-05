@@ -8,7 +8,8 @@
 #' @param moving,fixed (image1 and image 2).
 #' @param detector Keypoint detector: `"sift"`, `"superpoint"` or `"roma"`.
 #' @param transformation Coarse transformation estimated from the matches:
-#'   `"affine"` or `"homography"`.
+#'   `"affine"` or `"homography"`. A `"homography"` cannot be combined with
+#'   `fine_alignment = "b-spline"`.
 #' @param fine_alignment Fine alignment after the coarse transformation:
 #'   `"none"` (default) or `"b-spline"`, a non-rigid B-spline registration of
 #'   the coarse-aligned `moving` image to `fixed` with Elastix (multi-resolution,
@@ -46,7 +47,14 @@ register_images <- function(moving, fixed,
   transformation <- match.arg(transformation)
   fine_alignment <- match.arg(fine_alignment)
   # fail before the (possibly slow) coarse registration
-  if (fine_alignment == "b-spline") .check_simpleitk()
+  if (fine_alignment == "b-spline") {
+    # the coarse warp of the B-spline step is an affine (2 x 3) transformation
+    if (transformation == "homography") {
+      stop("fine_alignment = \"b-spline\" needs an affine coarse transformation, ",
+           "not a homography. Use transformation = \"affine\".", call. = FALSE)
+    }
+    .check_simpleitk()
+  }
   imgm <- as_img_matrix(moving)
   imgf <- as_img_matrix(fixed)
 
@@ -103,7 +111,6 @@ register_images <- function(moving, fixed,
                                                  fixed = fixed,
                                                  transformation = res$transformation,
                                                  verbose = verbose)
-    res$aligned = bspline_transformation$image
     res$bspline_transformation <- bspline_transformation$transformation
   }
   invisible(res)
