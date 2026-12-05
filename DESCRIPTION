@@ -1,5 +1,5 @@
 Package: img.matching
-Title: A deep learning powered image registration tool.
+Title: A deep learning powered image registration tool
 Version: 0.1.0
 Authors@R: c(
     person("Dominik", "Sagebiel",
@@ -11,13 +11,14 @@ Authors@R: c(
            comment = c(ORCID = "0000-0002-0441-9517"))
     )
 Author: Dominik Sagebiel, Artür Manukyan
-Description:  Registers pairs of images by estimating the geometric
+Description: Registers pairs of images by estimating the geometric
     transformation that aligns them. Correspondences can be found with
     classical keypoint matching based on SIFT (Lowe, 2004)
     implemented through 'OpenCV', with learned keypoints and descriptors
     from 'SuperPoint' (DeTone et al., 2018), or with the dense deep learning
-    matcher 'RoMa' (Edstedt et al., 2024). The deep learning methods run on 
-    'LibTorch' via the 'torch' package.
+    matcher 'RoMa' (Edstedt et al., 2024). The deep learning methods run on
+    'LibTorch' via the 'torch' package. Alignments can be refined with
+    non-rigid B-spline registration using 'Elastix' through 'SimpleITK'.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -32,20 +33,23 @@ Imports:
     torch,
     hfhub
 Suggests:
-    magick,
     png,
     ijtiff,
     knitr,
     rmarkdown,
+    SimpleITK,
+    SimpleITK.foyer,
     testthat (>= 3.0.0)
 URL: https://github.com/BiocFM/img.matching, https://biocfm.github.io/img.matching/
 BugReports: https://github.com/BiocFM/img.matching/issues
 VignetteBuilder: knitr
+Additional_repositories: https://simpleitk.r-universe.dev
 Config/roxygen2/version: 8.1.2
 Collate: 
     'AllGenerics.R'
     'RcppExports.R'
-    'as_img_matrix.R'
+    'as_gray.R'
+    'fine_alignment.R'
     'img.matching-package.R'
     'register_images.R'
     'zzz.R'

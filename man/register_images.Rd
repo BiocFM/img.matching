@@ -9,28 +9,50 @@ register_images(
   fixed,
   detector = c("sift", "superpoint", "roma"),
   transformation = c("affine", "homography"),
+  fine_alignment = c("none", "b-spline"),
   max_keypoints = 20000,
   model_path = NULL,
-  device = "cpu"
+  device = "cpu",
+  verbose = FALSE
 )
 }
 \arguments{
-\item{moving, fixed}{(image1 and image 2).}
+\item{moving, fixed}{an object of Image class}
 
-\item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
+\item{detector}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or \code{"roma"}.}
 
-\item{transformation}{Keypoint detector: \code{"sift"}, \code{"superpoint"} or "roma"``}
+\item{transformation}{Coarse transformation estimated from the matches:
+\code{"affine"} or \code{"homography"}. A \code{"homography"} cannot be combined with
+\code{fine_alignment = "b-spline"}.}
+
+\item{fine_alignment}{Fine alignment after the coarse transformation:
+\code{"none"} (default) or \code{"b-spline"}, a non-rigid B-spline registration of
+the coarse-aligned \code{moving} image to \code{fixed} with Elastix (multi-resolution,
+mutual information). Needs the 'SimpleITK' package, see Details.}
 
 \item{max_keypoints}{the number of keypoints for SIFT}
 
 \item{model_path}{the path to the scripted model, if not provided, the default model will be used.}
 
 \item{device}{device}
+
+\item{verbose}{verbose}
 }
 \value{
-An \code{img_registration} object.
+A list with the transformations
 }
 \description{
-Detects keypoints (SIFT or SuperPoint), matches them with FLANN and
-Lowe's ratio test, and estimates a transform mapping \code{moving} onto \code{fixed}.
+Detects keypoints with SIFT, SuperPoint or RoMa methods. SIFT and SuperPoint
+keypoints are matched with the FLANN method. An optional refinement of
+alignment can be performed using a non-rigid B-spline registration
+(see \code{fine_alignment}).
+}
+\details{
+\code{fine_alignment = "b-spline"} uses the 'SimpleITK' package (>= 2.5.7, which
+includes Elastix). It is not on CRAN; install it from R-universe with
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{install.packages("SimpleITK.foyer",
+                 repos = "https://simpleitk.r-universe.dev", type = "source")
+SimpleITK.foyer::install_simpleitk()
+}\if{html}{\out{</div>}}
 }

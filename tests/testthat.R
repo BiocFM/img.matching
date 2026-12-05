@@ -10,5 +10,17 @@ if (torch_supported &&
   )
 }
 
+# Install SimpleITK
+if (!requireNamespace("SimpleITK", quietly = TRUE) &&
+    requireNamespace("SimpleITK.foyer", quietly = TRUE)) {
+  # the binary is ~40 MB, the default download timeout is 60 s
+  op <- options(timeout = max(600, getOption("timeout")))
+  tryCatch(
+    SimpleITK.foyer::install_simpleitk(),
+    error = function(e) message("SimpleITK could not be installed: ", conditionMessage(e)),
+    finally = options(op)
+  )
+}
+
 library(img.matching)
 test_check("img.matching")
