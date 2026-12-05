@@ -92,9 +92,6 @@ SimpleITK.foyer::install_simpleitk()
 sitk_ok <- torch_ok && requireNamespace("SimpleITK", quietly = TRUE)
 ```
 
-The result then has an `aligned_image`: the moving image aligned onto the
-reference image, as a matrix (rows = y, columns = x).
-
 ```{r bspline, eval = sitk_ok}
 reg <- register_images(fixed = fixed,
                        moving = moving,
