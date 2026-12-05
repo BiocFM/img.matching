@@ -57,3 +57,9 @@ img_reg <- affine(x = img,
                    filter = "bilinear")
 plot(img_reg)
 ```
+
+```{r sift_register}
+reg <- register_images(fixed = ref_img, 
+                       moving = img,
+                       detector = "sift")
+```
