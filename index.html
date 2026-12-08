@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="A deep learning powered image registration tool">
-<meta name="description" content="Registers pairs of images by estimating the geometric transformation that aligns them. Correspondences can be found with classical keypoint matching based on SIFT (Lowe, 2004) implemented through OpenCV, with learned keypoints and descriptors from SuperPoint (DeTone et al., 2018), or with the dense deep learning matcher RoMa (Edstedt et al., 2024). The deep learning methods run on LibTorch via the torch package. Alignments can be refined with non-rigid B-spline registration using Elastix through SimpleITK.">
-<meta property="og:description" content="Registers pairs of images by estimating the geometric transformation that aligns them. Correspondences can be found with classical keypoint matching based on SIFT (Lowe, 2004) implemented through OpenCV, with learned keypoints and descriptors from SuperPoint (DeTone et al., 2018), or with the dense deep learning matcher RoMa (Edstedt et al., 2024). The deep learning methods run on LibTorch via the torch package. Alignments can be refined with non-rigid B-spline registration using Elastix through SimpleITK.">
+<meta name="description" content="Registers pairs of images by estimating the geometric transformation that aligns them. Correspondences can be found with classical keypoint matching based on SIFT (Lowe, 2004) implemented through OpenCV, with learned keypoints and descriptors from SuperPoint (DeTone et al., 2018), or with the dense deep learning matcher RoMa (Edstedt et al., 2024). The deep learning methods run on LibTorch via the torch package. Alignments can be refined with non-rigid B-spline registration using Elastix through SimpleITK. The optional SimpleITK package is not on CRAN or Bioconductor; it can be installed with install_simpleitk() from the SimpleITK.foyer package, available at &lt;https://simpleitk.r-universe.dev&gt;.">
+<meta property="og:description" content="Registers pairs of images by estimating the geometric transformation that aligns them. Correspondences can be found with classical keypoint matching based on SIFT (Lowe, 2004) implemented through OpenCV, with learned keypoints and descriptors from SuperPoint (DeTone et al., 2018), or with the dense deep learning matcher RoMa (Edstedt et al., 2024). The deep learning methods run on LibTorch via the torch package. Alignments can be refined with non-rigid B-spline registration using Elastix through SimpleITK. The optional SimpleITK package is not on CRAN or Bioconductor; it can be installed with install_simpleitk() from the SimpleITK.foyer package, available at &lt;https://simpleitk.r-universe.dev&gt;.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -53,49 +53,107 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="imgmatching">img.matching<a class="anchor" aria-label="anchor" href="#imgmatching"></a>
 </h1></div>
-<p>A deep learning powered coarse-to-fine image registration tool.</p>
+<p><code>img.matching</code> registers pairs of images in R. It estimates the geometric transformation that aligns a <em>moving</em> image to a <em>fixed</em> one, in two steps:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Coarse alignment:</strong> keypoints are matched with classical SIFT (<a href="https://opencv.org" class="external-link">OpenCV</a>), learned <a href="https://arxiv.org/abs/1712.07629" class="external-link">SuperPoint</a> features, or the dense <a href="https://arxiv.org/abs/2305.15404" class="external-link">RoMa</a> matcher, and an affine transformation or homography is estimated from the matches. The deep learning models run on LibTorch through the <a href="https://torch.mlverse.org" class="external-link">torch</a> package.</li>
+</ol>
+<table class="table">
+<colgroup>
+<col width="21%">
+<col width="42%">
+<col width="36%">
+</colgroup>
+<thead><tr>
+<th><code>detector</code></th>
+<th>Method</th>
+<th><code>device</code></th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>"sift"</code></td>
+<td>Classical keypoints (OpenCV)</td>
+<td><code>"cpu"</code></td>
+</tr>
+<tr>
+<td><code>"superpoint"</code></td>
+<td>Learned keypoints, descriptors</td>
+<td>
+<code>"cpu"</code>, <code>"cuda"</code>, <code>"mps"</code>
+</td>
+</tr>
+<tr>
+<td><code>"roma"</code></td>
+<td>Dense deep learning matcher</td>
+<td><code>"cpu"</code></td>
+</tr>
+</tbody>
+</table>
+<ol start="2" style="list-style-type: decimal">
+<li>
+<strong>Fine alignment (optional):</strong> a non-rigid B-spline registration with <a href="https://elastix.dev" class="external-link">Elastix</a> through <a href="https://simpleitk.org" class="external-link">SimpleITK</a>.</li>
+</ol>
+<div class="section level2">
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"BiocFM/img.matching"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># LibTorch is needed by the deep learning detectors</span></span>
+<span><span class="fu">torch</span><span class="fu">::</span><span class="fu"><a href="https://torch.mlverse.org/docs/reference/install_torch.html" class="external-link">install_torch</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>B-spline fine alignment additionally needs SimpleITK, available from R-universe:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"SimpleITK.foyer"</span>,</span>
+<span>                 repos <span class="op">=</span> <span class="st">"https://simpleitk.r-universe.dev"</span>, type <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span></span>
+<span><span class="fu">SimpleITK.foyer</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/SimpleITK.foyer/man/install_simpleitk.html" class="external-link">install_simpleitk</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</div>
 <div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/BiocFM/img.matching" class="external-link">img.matching</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/aoles/EBImage" class="external-link">EBImage</a></span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># image</span></span>
-<span><span class="va">img</span> <span class="op">&lt;-</span> <span class="fu">EBImage</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/io.html" class="external-link">readImage</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"nuclei.tif"</span>, package <span class="op">=</span> <span class="st">"img.matching"</span><span class="op">)</span> </span>
-<span><span class="op">)</span></span>
-<span> </span>
-<span><span class="co"># rotated image as reference</span></span>
-<span><span class="va">ref_img</span> <span class="op">&lt;-</span> <span class="fu">EBImage</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/spatial.html" class="external-link">rotate</a></span><span class="op">(</span><span class="va">img</span>, angle <span class="op">=</span> <span class="fl">45</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">img</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ref_img</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-visualize-1.png" style="width:100.0%"></p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/BiocFM/img.matching" class="external-link">img.matching</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/aoles/EBImage" class="external-link">EBImage</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">moving</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/io.html" class="external-link">readImage</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"nuclei.tif"</span>, package <span class="op">=</span> <span class="st">"img.matching"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/spatial.html" class="external-link">rotate</a></span><span class="op">(</span><span class="va">moving</span>, angle <span class="op">=</span> <span class="fl">45</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/register_images.html">register_images</a></span><span class="op">(</span>fixed <span class="op">=</span> <span class="va">ref_img</span>, </span>
-<span>                       moving <span class="op">=</span> <span class="va">img</span>,</span>
+<code class="sourceCode R"><span><span class="va">reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/register_images.html">register_images</a></span><span class="op">(</span>moving <span class="op">=</span> <span class="va">moving</span>,</span>
+<span>                       fixed <span class="op">=</span> <span class="va">fixed</span>,</span>
 <span>                       detector <span class="op">=</span> <span class="st">"superpoint"</span>,</span>
-<span>                       device <span class="op">=</span> <span class="st">"mps"</span><span class="op">)</span></span>
+<span>                       device <span class="op">=</span> <span class="st">"cpu"</span><span class="op">)</span> <span class="co"># or "cuda" / "mps"</span></span>
 <span><span class="co">#&gt; Using default SuperPoint model from 'biocfm/img.matching' at HuggingFace!</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ===== SuperPoint =====</span></span>
 <span><span class="co">#&gt; n_keypoints1 n_keypoints2    n_matches    n_inliers inlier_ratio  runtime_sec </span></span>
-<span><span class="co">#&gt;  739.0000000  752.0000000  114.0000000  101.0000000    0.8859649    0.8144282 </span></span>
+<span><span class="co">#&gt;  739.0000000  752.0000000   99.0000000   81.0000000    0.8181818    1.1813696 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  ===== Transformation =====</span></span>
 <span><span class="co">#&gt; Transformation:</span></span>
 <span><span class="co">#&gt;           [,1]       [,2]        [,3]</span></span>
-<span><span class="co">#&gt; [1,] 0.7077890 -0.7076295 282.2893048</span></span>
-<span><span class="co">#&gt; [2,] 0.7084431  0.7071671  -0.1058145</span></span></code></pre></div>
+<span><span class="co">#&gt; [1,] 0.7080256 -0.7052984 281.6709540</span></span>
+<span><span class="co">#&gt; [2,] 0.7073013  0.7052609   0.5570761</span></span></code></pre></div>
+<p><code>reg$transformation</code> is the estimated affine matrix. Apply it with <code>EBImage</code> (left to right: moving, fixed and aligned image):</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">img_reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/spatial.html" class="external-link">affine</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">img</span>,</span>
+<code class="sourceCode R"><span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/spatial.html" class="external-link">affine</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">moving</span>,</span>
 <span>                  m <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">reg</span><span class="op">$</span><span class="va">transformation</span><span class="op">)</span>,</span>
-<span>                  output.dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">ref_img</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, </span>
+<span>                  output.dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">fixed</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>,</span>
 <span>                  filter <span class="op">=</span> <span class="st">"bilinear"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">img_reg</span><span class="op">)</span></span></code></pre></div>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">moving</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fixed</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">aligned</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-align-1.png" style="width:100.0%"></p>
+<p>To refine the result with a B-spline registration, set <code>fine_alignment = "b-spline"</code> and apply the returned parameters with <code><a href="reference/bspline.html">bspline()</a></code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/register_images.html">register_images</a></span><span class="op">(</span>moving <span class="op">=</span> <span class="va">moving</span>, fixed <span class="op">=</span> <span class="va">fixed</span>,</span>
+<span>                       detector <span class="op">=</span> <span class="st">"sift"</span>, fine_alignment <span class="op">=</span> <span class="st">"b-spline"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/EBImage/man/spatial.html" class="external-link">affine</a></span><span class="op">(</span><span class="va">moving</span>, m <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">reg</span><span class="op">$</span><span class="va">transformation</span><span class="op">)</span>,</span>
+<span>                  output.dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">fixed</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, filter <span class="op">=</span> <span class="st">"bilinear"</span><span class="op">)</span></span>
+<span><span class="va">refined</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bspline.html">bspline</a></span><span class="op">(</span><span class="va">aligned</span>, <span class="va">reg</span><span class="op">$</span><span class="va">bspline_transformation</span><span class="op">)</span></span></code></pre></div>
+<p>See <code><a href="articles/imgmatching.html">vignette("imgmatching")</a></code> for more details.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
