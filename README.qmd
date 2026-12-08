@@ -18,7 +18,7 @@ knitr::opts_chunk$set(
 
 # img.matching
 
-A deep learning powered image registration tool
+A deep learning powered coarse-to-fine image registration tool.
 
 ## Usage
 
@@ -52,8 +52,8 @@ reg <- register_images(fixed = ref_img,
 
 ```{r align}
 img_reg <- affine(x = img,
-                   m = t(reg$transformation),
-                   output.dim = dim(ref_img)[1:2], 
-                   filter = "bilinear")
+                  m = t(reg$transformation),
+                  output.dim = dim(ref_img)[1:2], 
+                  filter = "bilinear")
 plot(img_reg)
 ```
