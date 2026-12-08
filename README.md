@@ -4,7 +4,7 @@
 
 # img.matching
 
-A deep learning powered image registration tool
+A deep learning powered coarse-to-fine image registration tool.
 
 ## Usage
 
@@ -40,7 +40,7 @@ reg <- register_images(fixed = ref_img,
 #> 
 #> ===== SuperPoint =====
 #> n_keypoints1 n_keypoints2    n_matches    n_inliers inlier_ratio  runtime_sec 
-#>  739.0000000  752.0000000  114.0000000  101.0000000    0.8859649    0.5382573 
+#>  739.0000000  752.0000000  114.0000000  101.0000000    0.8859649    0.8144282 
 #> 
 #>  ===== Transformation =====
 #> Transformation:
@@ -51,9 +51,9 @@ reg <- register_images(fixed = ref_img,
 
 ``` r
 img_reg <- affine(x = img,
-                   m = t(reg$transformation),
-                   output.dim = dim(ref_img)[1:2], 
-                   filter = "bilinear")
+                  m = t(reg$transformation),
+                  output.dim = dim(ref_img)[1:2], 
+                  filter = "bilinear")
 plot(img_reg)
 ```
 
